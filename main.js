@@ -180,6 +180,7 @@ function navigateTo(sectionId) {
   if (sectionId === 'history') renderHistory();
   if (sectionId === 'settings') loadSettings();
   if (sectionId === 'register') loadRegisterDefaults();
+  if (sectionId === 'revenue') renderRevenue();
 }
 
 navItems.forEach(item => {
@@ -400,6 +401,7 @@ document.getElementById('btn-clear-form').addEventListener('click', () => {
 //  EXIT MODAL
 // =============================================
 let pendingExitId = null;
+let lastCompletedRecord = null;
 
 function openExitModal(recordId) {
   pendingExitId = recordId;
@@ -458,19 +460,30 @@ function openExitModal(recordId) {
     </div>
   `;
 
+  // Hide receipt trigger initially
+  document.getElementById('modal-receipt-trigger').style.display = 'none';
+  // Show confirm/cancel buttons
+  document.getElementById('modal-exit-confirm').style.display = '';
+  document.getElementById('modal-exit-cancel').style.display = '';
+
   document.getElementById('modal-exit').style.display = 'flex';
 }
 
 document.getElementById('modal-exit-confirm').addEventListener('click', () => {
   if (!pendingExitId) return;
   const record = markExit(pendingExitId);
-  document.getElementById('modal-exit').style.display = 'none';
-  pendingExitId = null;
 
   if (record) {
+    lastCompletedRecord = record;
     showToast(`Salida registrada — ${record.plate}: S/ ${record.amount.toFixed(2)}`);
     renderDashboard();
+
+    // Hide confirm/cancel, show receipt trigger
+    document.getElementById('modal-exit-confirm').style.display = 'none';
+    document.getElementById('modal-exit-cancel').style.display = 'none';
+    document.getElementById('modal-receipt-trigger').style.display = 'block';
   }
+  pendingExitId = null;
 });
 
 document.getElementById('modal-exit-cancel').addEventListener('click', () => {
@@ -675,7 +688,7 @@ function renderHistory() {
       <td>${r.exitTime ? formatDateTime(r.exitTime) : '<span class="cell-muted">En espera</span>'}</td>
       <td>${r.totalHours !== null ? r.totalHours.toFixed(2) + ' hrs' : '<span class="cell-muted">—</span>'}</td>
       <td><span class="cell-amount">${r.amount !== null ? 'S/ ' + r.amount.toFixed(2) : '<span class="cell-muted">—</span>'}</span></td>
-      <td style="display:flex; gap:8px;">
+      <td style="display:flex; gap:6px; align-items:center;">
         ${r.status === 'active'
     ? `<button class="btn btn-sm btn-primary" data-exit-hist="${r.id}" title="Marcar Salida">
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px">
@@ -686,6 +699,11 @@ function renderHistory() {
         <button class="btn btn-sm btn-secondary" data-edit-hist="${r.id}" title="Editar Registro">
            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px">
              <path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+           </svg>
+        </button>
+        <button class="btn-delete-single" data-delete-id="${r.id}" title="Eliminar Registro">
+           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px">
+             <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
            </svg>
         </button>
       </td>
@@ -700,6 +718,11 @@ function renderHistory() {
   // Edit buttons in history
   tbody.querySelectorAll('[data-edit-hist]').forEach(btn => {
     btn.addEventListener('click', () => openEditModal(btn.dataset.editHist));
+  });
+
+  // Delete buttons in history
+  tbody.querySelectorAll('[data-delete-id]').forEach(btn => {
+    btn.addEventListener('click', () => openDeleteSingleModal(btn.dataset.deleteId));
   });
 }
 
@@ -855,6 +878,405 @@ document.getElementById('btn-clear-data').addEventListener('click', () => {
       showToast('Todos los registros han sido eliminados');
       renderDashboard();
     }
+  }
+});
+
+// =============================================
+//  DELETE SINGLE RECORD
+// =============================================
+let pendingDeleteId = null;
+
+function openDeleteSingleModal(recordId) {
+  pendingDeleteId = recordId;
+  const records = getRecords();
+  const record = records.find(r => r.id === recordId);
+  if (!record) return;
+
+  document.getElementById('delete-single-info').innerHTML = `
+    Se eliminará el registro de <strong>${escapeHtml(record.fullName)}</strong> 
+    (Placa: <strong>${escapeHtml(record.plate)}</strong>) de forma permanente.
+  `;
+
+  document.getElementById('modal-delete-single').style.display = 'flex';
+}
+
+document.getElementById('modal-delete-single-confirm').addEventListener('click', () => {
+  if (!pendingDeleteId) return;
+  const records = getRecords();
+  const idx = records.findIndex(r => r.id === pendingDeleteId);
+  if (idx !== -1) {
+    const removed = records.splice(idx, 1)[0];
+    saveRecords(records);
+    showToast(`Registro de ${removed.plate} eliminado`);
+  }
+  document.getElementById('modal-delete-single').style.display = 'none';
+  pendingDeleteId = null;
+  renderHistory();
+  renderDashboard();
+});
+
+document.getElementById('modal-delete-single-cancel').addEventListener('click', () => {
+  document.getElementById('modal-delete-single').style.display = 'none';
+  pendingDeleteId = null;
+});
+
+document.getElementById('modal-delete-single-close').addEventListener('click', () => {
+  document.getElementById('modal-delete-single').style.display = 'none';
+  pendingDeleteId = null;
+});
+
+document.getElementById('modal-delete-single').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) {
+    document.getElementById('modal-delete-single').style.display = 'none';
+    pendingDeleteId = null;
+  }
+});
+
+// =============================================
+//  REVENUE SECTION
+// =============================================
+let currentRevenueFilter = 'day';
+
+function renderRevenue() {
+  const records = getRecords();
+  const completedRecords = records.filter(r => r.status === 'completed' && r.exitTime && r.amount !== null);
+
+  let filtered;
+  let periodLabel;
+  if (currentRevenueFilter === 'day') {
+    filtered = completedRecords.filter(r => isToday(r.exitTime));
+    periodLabel = 'Ingresos del Día';
+  } else if (currentRevenueFilter === 'week') {
+    filtered = completedRecords.filter(r => isThisWeek(r.exitTime));
+    periodLabel = 'Ingresos de la Semana';
+  } else {
+    filtered = completedRecords.filter(r => isThisMonth(r.exitTime));
+    periodLabel = 'Ingresos del Mes';
+  }
+
+  const totalAmount = filtered.reduce((sum, r) => sum + (r.amount || 0), 0);
+  const totalOperations = filtered.length;
+  const avgAmount = totalOperations > 0 ? totalAmount / totalOperations : 0;
+  const avgHours = totalOperations > 0 ? filtered.reduce((sum, r) => sum + (r.totalHours || 0), 0) / totalOperations : 0;
+
+  // Update summary
+  document.getElementById('revenue-period-label').textContent = periodLabel;
+  document.getElementById('revenue-total-amount').textContent = `S/ ${totalAmount.toFixed(2)}`;
+  document.getElementById('revenue-total-operations').textContent = totalOperations;
+  document.getElementById('revenue-avg-amount').textContent = `S/ ${avgAmount.toFixed(2)}`;
+  document.getElementById('revenue-avg-hours').textContent = `${avgHours.toFixed(2)} hrs`;
+
+  // Render transactions table
+  const tbody = document.getElementById('revenue-table-body');
+  const table = document.getElementById('revenue-table');
+  const emptyRevenue = document.getElementById('empty-revenue');
+
+  if (filtered.length === 0) {
+    table.style.display = 'none';
+    emptyRevenue.style.display = '';
+    return;
+  }
+
+  table.style.display = '';
+  emptyRevenue.style.display = 'none';
+
+  tbody.innerHTML = filtered.map(r => `
+    <tr>
+      <td><span class="cell-plate">${escapeHtml(r.plate)}</span></td>
+      <td><span class="cell-name">${escapeHtml(r.fullName)}</span></td>
+      <td>${formatDateTime(r.entryTime)}</td>
+      <td>${formatDateTime(r.exitTime)}</td>
+      <td>${r.totalHours !== null ? r.totalHours.toFixed(2) + ' hrs' : '—'}</td>
+      <td><span class="cell-amount">S/ ${r.amount.toFixed(2)}</span></td>
+    </tr>
+  `).join('');
+}
+
+// Revenue filter buttons
+document.querySelectorAll('.revenue-filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.revenue-filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentRevenueFilter = btn.dataset.revenueFilter;
+    renderRevenue();
+  });
+});
+
+// =============================================
+//  DIGITAL RECEIPT (Ticket Style)
+// =============================================
+let receiptCanvas = null;
+
+function generateReceiptCanvas(record) {
+  const config = getConfig();
+  const canvas = document.createElement('canvas');
+  const dpr = 2; // High resolution
+  const w = 400;
+  const h = 580;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  // Background
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+
+  // Top decorative bar
+  const grad = ctx.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, '#111827');
+  grad.addColorStop(1, '#374151');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, 72);
+
+  // Logo area
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 16px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.letterSpacing = '2px';
+  ctx.fillText('COMPROBANTE DE', w / 2, 32);
+  ctx.font = 'bold 18px Inter, sans-serif';
+  ctx.fillText('ESTACIONAMIENTO', w / 2, 56);
+
+  // Zigzag separator (ticket tear effect)
+  ctx.fillStyle = '#ffffff';
+  const zigY = 72;
+  ctx.beginPath();
+  ctx.moveTo(0, zigY);
+  for (let x = 0; x < w; x += 12) {
+    ctx.lineTo(x + 6, zigY + 8);
+    ctx.lineTo(x + 12, zigY);
+  }
+  ctx.lineTo(w, zigY + 20);
+  ctx.lineTo(0, zigY + 20);
+  ctx.closePath();
+  ctx.fill();
+
+  let y = 110;
+
+  // Ticket number & date
+  ctx.font = '600 11px Inter, sans-serif';
+  ctx.fillStyle = '#9ca3af';
+  ctx.textAlign = 'center';
+  const ticketNo = record.id.toUpperCase().slice(0, 10);
+  const dateStr = new Date().toLocaleDateString('es-PE', {
+    day: '2-digit', month: 'long', year: 'numeric'
+  });
+  ctx.fillText(`TICKET #${ticketNo}  •  ${dateStr}`, w / 2, y);
+
+  y += 30;
+
+  // Divider line
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(30, y);
+  ctx.lineTo(w - 30, y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  y += 28;
+
+  // Helper function for detail rows
+  function drawRow(label, value, yPos) {
+    ctx.font = '500 12px Inter, sans-serif';
+    ctx.fillStyle = '#6b7280';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, 40, yPos);
+    ctx.font = 'bold 13px Inter, sans-serif';
+    ctx.fillStyle = '#111827';
+    ctx.textAlign = 'right';
+    ctx.fillText(value, w - 40, yPos);
+  }
+
+  drawRow('Placa', record.plate, y);
+  y += 30;
+  drawRow('Cliente', record.fullName.length > 24 ? record.fullName.slice(0, 22) + '...' : record.fullName, y);
+  y += 30;
+  drawRow('DNI', record.dni, y);
+  y += 30;
+  drawRow('Celular', record.phone, y);
+  y += 30;
+
+  // Divider
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(30, y);
+  ctx.lineTo(w - 30, y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  y += 28;
+
+  drawRow('Hora de Ingreso', formatDateTime(record.entryTime), y);
+  y += 30;
+  drawRow('Hora de Salida', formatDateTime(record.exitTime), y);
+  y += 30;
+  drawRow('Horas Totales', `${record.totalHours.toFixed(2)} hrs`, y);
+  y += 30;
+  drawRow('Precio por Hora', `S/ ${config.pricePerHour.toFixed(2)}`, y);
+
+  y += 30;
+
+  // Divider before total
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(30, y);
+  ctx.lineTo(w - 30, y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  y += 16;
+
+  // Total box
+  const totalBoxH = 56;
+  const roundedR = 10;
+  const bx = 30, bw = w - 60;
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.moveTo(bx + roundedR, y);
+  ctx.lineTo(bx + bw - roundedR, y);
+  ctx.quadraticCurveTo(bx + bw, y, bx + bw, y + roundedR);
+  ctx.lineTo(bx + bw, y + totalBoxH - roundedR);
+  ctx.quadraticCurveTo(bx + bw, y + totalBoxH, bx + bw - roundedR, y + totalBoxH);
+  ctx.lineTo(bx + roundedR, y + totalBoxH);
+  ctx.quadraticCurveTo(bx, y + totalBoxH, bx, y + totalBoxH - roundedR);
+  ctx.lineTo(bx, y + roundedR);
+  ctx.quadraticCurveTo(bx, y, bx + roundedR, y);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.font = '600 13px Inter, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('TOTAL PAGADO', bx + 18, y + totalBoxH / 2 + 5);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 22px Inter, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(`S/ ${record.amount.toFixed(2)}`, bx + bw - 18, y + totalBoxH / 2 + 7);
+
+  y += totalBoxH + 24;
+
+  // Footer
+  ctx.font = '500 10px Inter, sans-serif';
+  ctx.fillStyle = '#9ca3af';
+  ctx.textAlign = 'center';
+  ctx.fillText('¡Gracias por su preferencia!', w / 2, y);
+
+  // Bottom zigzag decoration
+  const bottomY = h - 20;
+  ctx.fillStyle = '#f3f4f6';
+  ctx.beginPath();
+  ctx.moveTo(0, bottomY);
+  for (let x = 0; x < w; x += 12) {
+    ctx.lineTo(x + 6, bottomY - 8);
+    ctx.lineTo(x + 12, bottomY);
+  }
+  ctx.lineTo(w, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  ctx.fill();
+
+  return canvas;
+}
+
+function openReceiptModal(record) {
+  const preview = document.getElementById('receipt-preview');
+  preview.innerHTML = '';
+  receiptCanvas = generateReceiptCanvas(record);
+  preview.appendChild(receiptCanvas);
+
+  // Detect if mobile (Web Share API with files)
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const btnCopy = document.getElementById('btn-receipt-copy');
+  const btnDownload = document.getElementById('btn-receipt-download');
+  const btnShare = document.getElementById('btn-receipt-share');
+
+  if (isMobile && navigator.share) {
+    btnCopy.style.display = 'none';
+    btnDownload.style.display = 'none';
+    btnShare.style.display = '';
+  } else {
+    btnCopy.style.display = '';
+    btnDownload.style.display = '';
+    btnShare.style.display = navigator.share ? '' : 'none';
+  }
+
+  document.getElementById('modal-receipt').style.display = 'flex';
+}
+
+// Emit receipt button (in exit modal)
+document.getElementById('btn-emit-receipt').addEventListener('click', () => {
+  if (!lastCompletedRecord) return;
+  document.getElementById('modal-exit').style.display = 'none';
+  openReceiptModal(lastCompletedRecord);
+});
+
+// Copy receipt image to clipboard
+document.getElementById('btn-receipt-copy').addEventListener('click', async () => {
+  if (!receiptCanvas) return;
+  try {
+    const blob = await new Promise(resolve => receiptCanvas.toBlob(resolve, 'image/png'));
+    await navigator.clipboard.write([
+      new ClipboardItem({ 'image/png': blob })
+    ]);
+    showToast('Imagen copiada al portapapeles');
+  } catch (e) {
+    showToast('No se pudo copiar la imagen', 'error');
+  }
+});
+
+// Download receipt as JPG
+document.getElementById('btn-receipt-download').addEventListener('click', () => {
+  if (!receiptCanvas) return;
+  const link = document.createElement('a');
+  link.download = `comprobante_parkcontrol_${Date.now()}.jpg`;
+  link.href = receiptCanvas.toDataURL('image/jpeg', 0.95);
+  link.click();
+  showToast('Comprobante descargado');
+});
+
+// Share via WhatsApp / Web Share API
+document.getElementById('btn-receipt-share').addEventListener('click', async () => {
+  if (!receiptCanvas) return;
+  try {
+    const blob = await new Promise(resolve => receiptCanvas.toBlob(resolve, 'image/png'));
+    const file = new File([blob], 'comprobante_parkcontrol.png', { type: 'image/png' });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        title: 'Comprobante de Estacionamiento',
+        text: 'Comprobante digital de ParkControl',
+        files: [file]
+      });
+    } else {
+      // Fallback: open WhatsApp web with text
+      const record = lastCompletedRecord;
+      if (record) {
+        const text = encodeURIComponent(`🅿️ *Comprobante de Estacionamiento*\n\n🚗 Placa: ${record.plate}\n👤 Cliente: ${record.fullName}\n🕐 Ingreso: ${formatDateTime(record.entryTime)}\n🕐 Salida: ${formatDateTime(record.exitTime)}\n⏱ Horas: ${record.totalHours.toFixed(2)}\n💰 *Total: S/ ${record.amount.toFixed(2)}*\n\n_Generado por ParkControl_`);
+        window.open(`https://wa.me/?text=${text}`, '_blank');
+      }
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') {
+      showToast('No se pudo compartir', 'error');
+    }
+  }
+});
+
+// Close receipt modal
+document.getElementById('modal-receipt-close').addEventListener('click', () => {
+  document.getElementById('modal-receipt').style.display = 'none';
+});
+
+document.getElementById('modal-receipt').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) {
+    document.getElementById('modal-receipt').style.display = 'none';
   }
 });
 
