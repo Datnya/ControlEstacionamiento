@@ -11,11 +11,13 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="stylesheet" href="/style.css" />
   <script>
+    // Unregister any existing service workers that might be caching old files
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(error => {
-          console.error('ServiceWorker registration failed: ', error);
-        });
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for(let registration of registrations) {
+          registration.unregister();
+          console.log('Old ServiceWorker unregistered to fix caching');
+        }
       });
     }
   </script>
