@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ParkControl — Gestión de Estacionamiento</title>
+  <meta name="description" content="Aplicación de gestión de clientes y cobros para estacionamiento de vehículos" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/style.css" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(error => {
+          console.error('ServiceWorker registration failed: ', error);
+        });
+      });
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <svg class="logo-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="6" width="28" height="20" rx="3" stroke="currentColor" stroke-width="2"/>
+            <path d="M8 16h16M16 11v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="10" cy="22" r="3" fill="currentColor" opacity="0.3"/>
+            <circle cx="22" cy="22" r="3" fill="currentColor" opacity="0.3"/>
+          </svg>
+          <span class="logo-text">ParkControl</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-section="dashboard" id="nav-dashboard">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          <span>Panel Principal</span>
+        </button>
+
+        <button class="nav-item" data-section="register" id="nav-register">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>Nuevo Registro</span>
+        </button>
+
+        <button class="nav-item" data-section="history" id="nav-history">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18M3 12h18M3 18h18"/>
+          </svg>
+          <span>Historial</span>
+        </button>
+
+        <button class="nav-item" data-section="settings" id="nav-settings">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+          </svg>
+          <span>Configuración</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-stats" id="sidebar-stats">
+          <div class="stat-mini">
+            <span class="stat-mini-value" id="stat-active-count">0</span>
+            <span class="stat-mini-label">Activos</span>
+          </div>
+          <div class="stat-mini">
+            <span class="stat-mini-value" id="stat-today-count">0</span>
+            <span class="stat-mini-label">Hoy</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- ========== DASHBOARD ========== -->
+      <section class="section active" id="section-dashboard">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Panel Principal</h1>
+            <p class="section-subtitle">Vehículos activos en el estacionamiento</p>
+          </div>
+          <button class="btn btn-primary" id="btn-quick-register">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            Nuevo Registro
+          </button>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="search-container" id="search-container">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+          </svg>
+          <input type="text" class="search-input" id="search-input" placeholder="Buscar por nombre, DNI o placa del vehículo..." autocomplete="off"/>
+          <div class="search-shortcut">
+            <kbd>Ctrl</kbd><kbd>K</kbd>
+          </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card">
+            <div class="stat-card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </div>
+            <div class="stat-card-info">
+              <span class="stat-card-value" id="stat-vehicles-active">0</span>
+              <span class="stat-card-label">Vehículos Activos</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+              </svg>
+            </div>
+            <div class="stat-card-info">
+              <span class="stat-card-value" id="stat-today-exits">0</span>
+              <span class="stat-card-label">Salidas Hoy</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+              </svg>
+            </div>
+            <div class="stat-card-info">
+              <span class="stat-card-value" id="stat-today-revenue">S/ 0.00</span>
+              <span class="stat-card-label">Ingresos Hoy</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+              </svg>
+            </div>
+            <div class="stat-card-info">
+              <span class="stat-card-value" id="stat-price-hour">S/ 5.00</span>
+              <span class="stat-card-label">Precio por Hora</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Vehicles Grid -->
+        <div class="active-vehicles-header">
+          <h2 class="subsection-title">Vehículos en Estacionamiento</h2>
+          <span class="badge" id="active-count-badge">0</span>
+        </div>
+        <div class="vehicles-grid" id="vehicles-grid">
+          <!-- Vehicle cards will be rendered here -->
+          <div class="empty-state" id="empty-active">
+            <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <rect x="2" y="6" width="20" height="12" rx="2"/>
+              <circle cx="7" cy="18" r="2"/>
+              <circle cx="17" cy="18" r="2"/>
+              <path d="M5 6l2-3h10l2 3"/>
+            </svg>
+            <p class="empty-title">Sin vehículos activos</p>
+            <p class="empty-text">Registra un nuevo vehículo para comenzar</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== REGISTER ========== -->
+      <section class="section" id="section-register">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Nuevo Registro</h1>
+            <p class="section-subtitle">Registrar ingreso de vehículo al estacionamiento</p>
+          </div>
+        </div>
+
+        <div class="form-container">
+          <form id="register-form" class="register-form" autocomplete="off">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="input-placa">
+                  <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    <rect x="2" y="6" width="20" height="12" rx="2"/>
+                    <path d="M6 12h12"/>
+                  </svg>
+                  Placa del Vehículo
+                </label>
+                <input type="text" class="form-input" id="input-placa" placeholder="Ej: ABC-123" required maxlength="10" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="input-nombre">
+                  <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                  </svg>
+                  Nombre Completo
+                </label>
+                <input type="text" class="form-input" id="input-nombre" placeholder="Nombre y apellidos del cliente" required />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="input-dni">
+                  <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    <rect x="3" y="4" width="18" height="16" rx="2"/>
+                    <path d="M7 8h4M7 12h10M7 16h6"/>
+                  </svg>
+                  Nro. de DNI
+                </label>
+                <input type="text" class="form-input" id="input-dni" placeholder="Documento de identidad" required maxlength="15" pattern="[0-9]*" inputmode="numeric" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="input-celular">
+                  <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    <rect x="5" y="2" width="14" height="20" rx="3"/>
+                    <path d="M12 18h.01"/>
+                  </svg>
+                  Nro. de Celular
+                </label>
+                <input type="text" class="form-input" id="input-celular" placeholder="Número de contacto" required maxlength="15" pattern="[0-9]*" inputmode="numeric" />
+              </div>
+            </div>
+
+            <div class="form-info-bar">
+              <div class="info-item">
+                <svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+                </svg>
+                <span>La hora de ingreso se registrará automáticamente al guardar</span>
+              </div>
+              <div class="info-item">
+                <svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+                </svg>
+                <span>Precio actual: <strong id="current-price-display">S/ 5.00</strong> por hora</span>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" id="btn-clear-form">Limpiar</button>
+              <button type="submit" class="btn btn-primary btn-lg" id="btn-register">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                Registrar Ingreso
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ========== HISTORY ========== -->
+      <section class="section" id="section-history">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Historial de Registros</h1>
+            <p class="section-subtitle">Cuadro general de clientes y operaciones</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-danger" id="btn-clear-history">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+              </svg>
+              Vaciar Registros
+            </button>
+            <button class="btn btn-primary" id="btn-export-excel">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+              </svg>
+              Exportar a Excel
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters-bar" id="filters-bar">
+          <div class="filter-group">
+            <label class="filter-label">Filtrar por período:</label>
+            <div class="filter-buttons">
+              <button class="filter-btn active" data-filter="all" id="filter-all">Todos</button>
+              <button class="filter-btn" data-filter="day" id="filter-day">Hoy</button>
+              <button class="filter-btn" data-filter="week" id="filter-week">Esta Semana</button>
+              <button class="filter-btn" data-filter="month" id="filter-month">Este Mes</button>
+            </div>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Buscar en historial:</label>
+            <div class="filter-search">
+              <svg class="search-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+              </svg>
+              <input type="text" class="filter-search-input" id="history-search-input" placeholder="Filtrar registros..." />
+            </div>
+          </div>
+          <div class="filter-summary" id="filter-summary">
+            <span id="filter-result-count">0 registros</span>
+          </div>
+        </div>
+
+        <!-- Table Container -->
+        <div class="table-container" id="table-container">
+          <table class="data-table" id="data-table">
+            <thead>
+              <tr>
+                <th>Estado</th>
+                <th>Placa</th>
+                <th>Nombre Completo</th>
+                <th>DNI</th>
+                <th>Celular</th>
+                <th>Hora de Ingreso</th>
+                <th>Hora de Salida</th>
+                <th>Horas Totales</th>
+                <th>Monto (S/)</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="table-body">
+              <!-- Rows rendered dynamically -->
+            </tbody>
+          </table>
+          <div class="empty-state" id="empty-history" style="display:none;">
+            <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+              <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>
+            </svg>
+            <p class="empty-title">Sin registros</p>
+            <p class="empty-text">No hay registros para el período seleccionado</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== SETTINGS ========== -->
+      <section class="section" id="section-settings">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Configuración</h1>
+            <p class="section-subtitle">Ajustes de la aplicación</p>
+          </div>
+        </div>
+
+        <div class="settings-container">
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <svg class="settings-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+              </svg>
+              <div>
+                <h3 class="settings-card-title">Precio por Hora</h3>
+                <p class="settings-card-desc">Define el costo por hora de estacionamiento. Este valor se aplicará a todos los cálculos de cobro futuros.</p>
+              </div>
+            </div>
+            <div class="settings-card-body">
+              <div class="price-input-group">
+                <span class="price-prefix">S/</span>
+                <input type="number" class="price-input" id="input-price" value="5.00" min="0.50" step="0.50" />
+                <span class="price-suffix">/ hora</span>
+              </div>
+              <button class="btn btn-primary" id="btn-save-price">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+                  <path d="M17 21v-8H7v8M7 3v5h8"/>
+                </svg>
+                Guardar Precio
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <svg class="settings-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+              </svg>
+              <div>
+                <h3 class="settings-card-title">Cálculo de Fracciones</h3>
+                <p class="settings-card-desc">Selecciona cómo se calcularán las fracciones de hora para el cobro.</p>
+              </div>
+            </div>
+            <div class="settings-card-body">
+              <div class="radio-group" id="fraction-mode">
+                <label class="radio-option">
+                  <input type="radio" name="fraction" value="decimal" checked />
+                  <span class="radio-custom"></span>
+                  <div class="radio-info">
+                    <span class="radio-label">Decimal (preciso)</span>
+                    <span class="radio-desc">Cobra exactamente por el tiempo transcurrido. Ej: 2h 30min = 2.50 horas</span>
+                  </div>
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="fraction" value="rounded" />
+                  <span class="radio-custom"></span>
+                  <div class="radio-info">
+                    <span class="radio-label">Redondeo a la hora</span>
+                    <span class="radio-desc">Si supera 30 minutos, cobra la hora completa. Ej: 2h 31min = 3 horas</span>
+                  </div>
+                </label>
+              </div>
+              <button class="btn btn-primary" id="btn-save-fraction">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+                  <path d="M17 21v-8H7v8M7 3v5h8"/>
+                </svg>
+                Guardar Configuración
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-card settings-card-danger">
+            <div class="settings-card-header">
+              <svg class="settings-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+              </svg>
+              <div>
+                <h3 class="settings-card-title">Datos de la Aplicación</h3>
+                <p class="settings-card-desc">Opciones de administración de la base de datos local.</p>
+              </div>
+            </div>
+            <div class="settings-card-body">
+              <p class="settings-warning">Estas acciones no se pueden deshacer. Procede con precaución.</p>
+              <button class="btn btn-danger" id="btn-clear-data">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                </svg>
+                Eliminar Todos los Registros
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Exit Confirmation Modal -->
+    <div class="modal-overlay" id="modal-exit" style="display:none;">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 class="modal-title">Confirmar Salida del Vehículo</h3>
+          <button class="modal-close" id="modal-exit-close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-body" id="modal-exit-body">
+          <!-- Dynamic content -->
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="modal-exit-cancel">Cancelar</button>
+          <button class="btn btn-primary" id="modal-exit-confirm">Confirmar Salida</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Record Modal -->
+    <div class="modal-overlay" id="modal-edit" style="display:none;">
+      <div class="modal" style="max-width: 600px;">
+        <div class="modal-header">
+          <h3 class="modal-title">Editar Registro</h3>
+          <button class="modal-close" id="modal-edit-close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <form id="edit-form" autocomplete="off">
+            <div class="form-grid" style="margin-bottom: 0;">
+              <div class="form-group">
+                <label class="form-label" for="edit-placa">Placa</label>
+                <input type="text" class="form-input" id="edit-placa" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="edit-nombre">Nombre Completo</label>
+                <input type="text" class="form-input" id="edit-nombre" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="edit-dni">DNI</label>
+                <input type="text" class="form-input" id="edit-dni" required pattern="[0-9]*" inputmode="numeric" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="edit-celular">Celular</label>
+                <input type="text" class="form-input" id="edit-celular" required pattern="[0-9]*" inputmode="numeric" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="edit-ingreso">Hora de Ingreso</label>
+                <input type="datetime-local" class="form-input" id="edit-ingreso" required step="1" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="edit-salida">Hora de Salida</label>
+                <input type="datetime-local" class="form-input" id="edit-salida" step="1" />
+                <small style="color: var(--gray-500); font-size: 0.75rem;">Dejar en blanco si sigue activo</small>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="modal-edit-cancel">Cancelar</button>
+          <button class="btn btn-primary" id="modal-edit-confirm">Guardar Cambios</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clear Records Confirmation Modal -->
+    <div class="modal-overlay" id="modal-clear" style="display:none;">
+      <div class="modal" style="max-width: 440px;">
+        <div class="modal-header">
+          <h3 class="modal-title">Vaciar Registros</h3>
+          <button class="modal-close" id="modal-clear-close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-body" style="text-align:center; padding: 32px 24px;">
+          <div style="width:56px;height:56px;background:var(--danger-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;">
+            <svg style="width:28px;height:28px;color:var(--danger);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+              <path d="M10 11v6M14 11v6"/>
+            </svg>
+          </div>
+          <p style="font-size:1.05rem; font-weight:700; color:var(--gray-900); margin-bottom:8px;">¿Estás seguro que deseas eliminar el registro?</p>
+          <p style="font-size:0.84rem; color:var(--gray-500); line-height:1.5;">Al dar clic en <strong>Aceptar</strong>, se eliminarán todos los registros de forma permanente y no podrás recuperarlos.</p>
+        </div>
+        <div class="modal-footer" style="justify-content:center; gap:12px;">
+          <button class="btn btn-secondary" id="modal-clear-cancel">Cancelar</button>
+          <button class="btn btn-danger" id="modal-clear-confirm">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:16px;height:16px;">
+              <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+            </svg>
+            Aceptar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+  </div>
+
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
