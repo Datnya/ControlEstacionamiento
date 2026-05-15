@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  // Use relative paths for built assets so Electron can load them from file://
-  base: './'
+  // Use relative paths for built assets on Electron, but absolute paths on Vercel
+  base: process.env.VERCEL ? '/' : './'
 })
