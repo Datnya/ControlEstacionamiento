@@ -4,6 +4,130 @@
  */
 
 import * as XLSX from 'xlsx';
+import { createClient } from '@supabase/supabase-js';
+
+// =============================================
+//  SUPABASE CLIENT
+// =============================================
+const SUPABASE_URL = 'https://ovflbrrnqgmooutlukyf.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92ZmxicnJucWdtb291dGx1a3lmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgxMzk1NzUsImV4cCI6MjA4MzcxNTU3NX0.8Rd22mCnCigBpFCaKZmj2F2q2bwHdM9nutb1hUMqUKM';
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// =============================================
+//  AUTHENTICATION
+// =============================================
+const AUTH_KEY = 'parkcontrol_auth';
+
+function getAuthSession() {
+  const raw = localStorage.getItem(AUTH_KEY);
+  return raw ? JSON.parse(raw) : null;
+}
+function saveAuthSession(s) { localStorage.setItem(AUTH_KEY, JSON.stringify(s)); }
+function clearAuthSession() { localStorage.removeItem(AUTH_KEY); }
+
+function showApp() {
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+}
+function showLogin() {
+  document.getElementById('login-page').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+document.getElementById('login-form').addEventListener('submit', handleLogin);
+
+document.getElementById('btn-toggle-login-pwd').addEventListener('click', () => {
+  const pwd = document.getElementById('login-password');
+  const icon = document.getElementById('icon-login-eye');
+  if (pwd.type === 'password') {
+    pwd.type = 'text';
+    icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+  } else {
+    pwd.type = 'password';
+    icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+  }
+});
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errorEl = document.getElementById('login-error');
+  const btn = document.getElementById('login-btn');
+  if (!username || !password) {
+    errorEl.textContent = 'Por favor ingresa usuario y contraseña';
+    errorEl.style.display = 'block';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Ingresando...';
+  errorEl.style.display = 'none';
+  try {
+    const { data, error } = await supabase.rpc('verify_login', { p_username: username, p_password: password });
+    if (error) throw error;
+    if (data && data.success) {
+      document.getElementById('login-payment-area').style.display = 'none';
+      saveAuthSession({ userId: data.user_id, username: data.username });
+      document.getElementById('sidebar-username').textContent = data.username;
+      showApp();
+      init();
+    } else {
+      if (data && data.reason === 'expired') {
+        errorEl.textContent = 'Tu suscripción ha vencido. Renueva para continuar.';
+        errorEl.style.display = 'block';
+        
+        // Show payment button
+        const payBtn = document.getElementById('btn-pay-mp');
+        payBtn.textContent = 'Generando link de pago...';
+        document.getElementById('login-payment-area').style.display = 'block';
+        
+        // Call edge function to create preference
+        try {
+          const fnRes = await supabase.functions.invoke('create-payment', {
+            body: { user_id: data.user_id, username: data.username }
+          });
+          if (fnRes.data && fnRes.data.init_point) {
+            payBtn.href = fnRes.data.init_point;
+            payBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M21 2v6h-6M3 12a9 9 0 1 0 1.272-4.572L3 8M3 22v-6h6M21 12a9 9 0 1 0-1.272 4.572L21 16"/></svg> Pagar con Mercado Pago`;
+          } else {
+            payBtn.textContent = 'Error al generar link de pago';
+            payBtn.href = '#';
+          }
+        } catch (e) {
+          console.error(e);
+          payBtn.textContent = 'Error de conexión con Mercado Pago';
+        }
+      } else {
+        document.getElementById('login-payment-area').style.display = 'none';
+        errorEl.textContent = data?.reason || 'Usuario o contraseña incorrectos';
+        errorEl.style.display = 'block';
+      }
+    }
+  } catch (err) {
+    errorEl.textContent = 'Error de conexión. Inténtalo de nuevo.';
+    errorEl.style.display = 'block';
+  }
+  btn.disabled = false;
+  btn.textContent = 'Ingresar';
+}
+
+document.getElementById('btn-logout').addEventListener('click', () => {
+  clearAuthSession();
+  showLogin();
+  document.getElementById('login-form').reset();
+  document.getElementById('login-error').style.display = 'none';
+});
+
+// Check auth on load
+(function checkAuth() {
+  const session = getAuthSession();
+  if (session) {
+    document.getElementById('sidebar-username').textContent = session.username;
+    showApp();
+  } else {
+    showLogin();
+  }
+})();
 
 // =============================================
 //  DATA LAYER — localStorage persistence
@@ -45,7 +169,7 @@ function addRecord(record) {
   return record;
 }
 
-function markExit(recordId) {
+function markExit(recordId, discount = 0) {
   const records = getRecords();
   const config = getConfig();
   const record = records.find(r => r.id === recordId);
@@ -63,16 +187,60 @@ function markExit(recordId) {
     const fullHours = Math.floor(diffHours);
     const minutes = (diffHours - fullHours) * 60;
     totalHours = minutes > 30 ? fullHours + 1 : (minutes > 0 ? Math.max(fullHours, 1) : fullHours);
-    if (totalHours === 0) totalHours = 1; // minimum 1 hour
+    if (totalHours === 0) totalHours = 1;
   } else {
     totalHours = Math.round(diffHours * 100) / 100;
-    if (totalHours < 0.01) totalHours = 0.01; // minimum fraction
+    if (totalHours < 0.01) totalHours = 0.01;
   }
 
   record.totalHours = totalHours;
-  record.amount = Math.round(totalHours * config.pricePerHour * 100) / 100;
+  const grossAmount = Math.round(totalHours * config.pricePerHour * 100) / 100;
+  record.discount = Math.min(discount, grossAmount);
+  record.amount = Math.round((grossAmount - record.discount) * 100) / 100;
   record.status = 'completed';
 
+  saveRecords(records);
+  return record;
+}
+
+function markExitPending(recordId) {
+  const records = getRecords();
+  const config = getConfig();
+  const record = records.find(r => r.id === recordId);
+  if (!record) return null;
+
+  const exitTime = new Date();
+  record.exitTime = exitTime.toISOString();
+
+  const entryDate = new Date(record.entryTime);
+  const diffMs = exitTime - entryDate;
+  const diffHours = diffMs / (1000 * 60 * 60);
+
+  let totalHours;
+  if (config.fractionMode === 'rounded') {
+    const fullHours = Math.floor(diffHours);
+    const minutes = (diffHours - fullHours) * 60;
+    totalHours = minutes > 30 ? fullHours + 1 : (minutes > 0 ? Math.max(fullHours, 1) : fullHours);
+    if (totalHours === 0) totalHours = 1;
+  } else {
+    totalHours = Math.round(diffHours * 100) / 100;
+    if (totalHours < 0.01) totalHours = 0.01;
+  }
+
+  record.totalHours = totalHours;
+  record.discount = 0;
+  record.amount = Math.round(totalHours * config.pricePerHour * 100) / 100;
+  record.status = 'pending_payment';
+
+  saveRecords(records);
+  return record;
+}
+
+function markPendingAsPaid(recordId) {
+  const records = getRecords();
+  const record = records.find(r => r.id === recordId);
+  if (!record || record.status !== 'pending_payment') return null;
+  record.status = 'completed';
   saveRecords(records);
   return record;
 }
@@ -212,18 +380,18 @@ function renderDashboard() {
   const records = getRecords();
   const config = getConfig();
   const activeRecords = records.filter(r => r.status === 'active');
-  const todayCompleted = records.filter(r => r.status === 'completed' && r.exitTime && isToday(r.exitTime));
-  const todayRevenue = todayCompleted.reduce((sum, r) => sum + (r.amount || 0), 0);
+  const todayExits = records.filter(r => (r.status === 'completed' || r.status === 'pending_payment') && r.exitTime && isToday(r.exitTime));
+  const todayRevenue = records.filter(r => r.status === 'completed' && r.exitTime && isToday(r.exitTime)).reduce((sum, r) => sum + (r.amount || 0), 0);
 
   // Stats
   document.getElementById('stat-vehicles-active').textContent = activeRecords.length;
-  document.getElementById('stat-today-exits').textContent = todayCompleted.length;
+  document.getElementById('stat-today-exits').textContent = todayExits.length;
   document.getElementById('stat-today-revenue').textContent = `S/ ${todayRevenue.toFixed(2)}`;
   document.getElementById('stat-price-hour').textContent = `S/ ${config.pricePerHour.toFixed(2)}`;
 
   // Sidebar stats
   document.getElementById('stat-active-count').textContent = activeRecords.length;
-  document.getElementById('stat-today-count').textContent = todayCompleted.length;
+  document.getElementById('stat-today-count').textContent = todayExits.length;
 
   // Active count badge
   document.getElementById('active-count-badge').textContent = activeRecords.length;
@@ -365,16 +533,15 @@ registerForm.addEventListener('submit', (e) => {
   e.preventDefault();
 
   const plate = document.getElementById('input-placa').value.trim().toUpperCase();
-  const fullName = document.getElementById('input-nombre').value.trim();
-  const dni = document.getElementById('input-dni').value.trim();
+  const fullName = document.getElementById('input-nombre').value.trim() || 'Sin nombre';
+  const dni = document.getElementById('input-dni').value.trim() || '—';
   const phone = document.getElementById('input-celular').value.trim();
 
-  if (!plate || !fullName || !dni || !phone) {
-    showToast('Por favor completa todos los campos', 'error');
+  if (!plate || !phone) {
+    showToast('Por favor completa los campos obligatorios (Placa y Celular)', 'error');
     return;
   }
 
-  // Check for duplicate active plate
   const records = getRecords();
   const duplicateActive = records.find(r => r.status === 'active' && r.plate === plate);
   if (duplicateActive) {
@@ -383,13 +550,8 @@ registerForm.addEventListener('submit', (e) => {
   }
 
   const record = addRecord({ plate, fullName, dni, phone });
-
-  // Clear form
   registerForm.reset();
-
   showToast(`Vehículo ${record.plate} registrado exitosamente`);
-
-  // Navigate to dashboard
   setTimeout(() => navigateTo('dashboard'), 500);
 });
 
@@ -454,35 +616,69 @@ function openExitModal(recordId) {
       <span class="modal-detail-label">Precio por Hora</span>
       <span class="modal-detail-value">S/ ${config.pricePerHour.toFixed(2)}</span>
     </div>
+    <div class="modal-detail">
+      <span class="modal-detail-label">Subtotal</span>
+      <span class="modal-detail-value">S/ ${estimatedAmount.toFixed(2)}</span>
+    </div>
+    <div class="modal-discount">
+      <label class="modal-discount-label">Descuento (S/)</label>
+      <div class="modal-discount-input-wrap">
+        <span class="modal-discount-prefix">S/</span>
+        <input type="number" class="modal-discount-input" id="modal-discount-input" value="0" min="0" max="${estimatedAmount}" step="0.50" />
+      </div>
+    </div>
     <div class="modal-total">
       <span class="modal-total-label">Total a Cobrar</span>
-      <span class="modal-total-value">S/ ${estimatedAmount.toFixed(2)}</span>
+      <span class="modal-total-value" id="modal-total-display">S/ ${estimatedAmount.toFixed(2)}</span>
     </div>
   `;
 
-  // Hide receipt trigger initially
+  // Discount input live update
+  const discountInput = document.getElementById('modal-discount-input');
+  discountInput.addEventListener('input', () => {
+    let disc = parseFloat(discountInput.value) || 0;
+    if (disc < 0) disc = 0;
+    if (disc > estimatedAmount) disc = estimatedAmount;
+    const finalAmount = Math.round((estimatedAmount - disc) * 100) / 100;
+    document.getElementById('modal-total-display').textContent = `S/ ${finalAmount.toFixed(2)}`;
+  });
+
   document.getElementById('modal-receipt-trigger').style.display = 'none';
-  // Show confirm/cancel buttons
   document.getElementById('modal-exit-confirm').style.display = '';
   document.getElementById('modal-exit-cancel').style.display = '';
-
+  document.getElementById('modal-exit-pending').style.display = '';
   document.getElementById('modal-exit').style.display = 'flex';
 }
 
 document.getElementById('modal-exit-confirm').addEventListener('click', () => {
   if (!pendingExitId) return;
-  const record = markExit(pendingExitId);
+  const discountInput = document.getElementById('modal-discount-input');
+  const discount = discountInput ? (parseFloat(discountInput.value) || 0) : 0;
+  const record = markExit(pendingExitId, discount);
 
   if (record) {
     lastCompletedRecord = record;
-    showToast(`Salida registrada — ${record.plate}: S/ ${record.amount.toFixed(2)}`);
+    const discountText = record.discount > 0 ? ` (Desc: S/ ${record.discount.toFixed(2)})` : '';
+    showToast(`Salida registrada — ${record.plate}: S/ ${record.amount.toFixed(2)}${discountText}`);
     renderDashboard();
-
-    // Hide confirm/cancel, show receipt trigger
     document.getElementById('modal-exit-confirm').style.display = 'none';
     document.getElementById('modal-exit-cancel').style.display = 'none';
+    document.getElementById('modal-exit-pending').style.display = 'none';
     document.getElementById('modal-receipt-trigger').style.display = 'block';
   }
+  pendingExitId = null;
+});
+
+document.getElementById('modal-exit-pending').addEventListener('click', () => {
+  if (!pendingExitId) return;
+  const record = markExitPending(pendingExitId);
+  if (record) {
+    showToast(`Salida sin pago registrada — ${record.plate}: S/ ${record.amount.toFixed(2)} pendiente`, 'error');
+    renderDashboard();
+    // Navegar a la página de ingresos para ver el saldo acumulado
+    setTimeout(() => navigateTo('revenue'), 300);
+  }
+  document.getElementById('modal-exit').style.display = 'none';
   pendingExitId = null;
 });
 
@@ -675,9 +871,9 @@ function renderHistory() {
   tbody.innerHTML = filtered.map(r => `
     <tr>
       <td>
-        <span class="status-badge ${r.status === 'active' ? 'active' : 'completed'}">
+        <span class="status-badge ${r.status === 'active' ? 'active' : r.status === 'pending_payment' ? 'pending' : 'completed'}">
           <span class="status-dot-sm"></span>
-          ${r.status === 'active' ? 'Activo' : 'Finalizado'}
+          ${r.status === 'active' ? 'Activo' : r.status === 'pending_payment' ? 'Pendiente' : 'Finalizado'}
         </span>
       </td>
       <td><span class="cell-plate">${escapeHtml(r.plate)}</span></td>
@@ -693,6 +889,13 @@ function renderHistory() {
     ? `<button class="btn btn-sm btn-primary" data-exit-hist="${r.id}" title="Marcar Salida">
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px">
                 <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>
+              </svg>
+            </button>`
+    : ''}
+        ${r.status === 'pending_payment'
+    ? `<button class="btn btn-sm btn-success" data-pay-hist="${r.id}" title="Marcar como Pagado">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px">
+                <path d="M20 6L9 17l-5-5"/>
               </svg>
             </button>`
     : ''}
@@ -713,6 +916,18 @@ function renderHistory() {
   // Exit buttons in history
   tbody.querySelectorAll('[data-exit-hist]').forEach(btn => {
     btn.addEventListener('click', () => openExitModal(btn.dataset.exitHist));
+  });
+
+  // Pay buttons in history
+  tbody.querySelectorAll('[data-pay-hist]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const record = markPendingAsPaid(btn.dataset.payHist);
+      if (record) {
+        showToast(`Pago confirmado — ${record.plate}: S/ ${record.amount.toFixed(2)}`);
+        renderHistory();
+        renderDashboard();
+      }
+    });
   });
 
   // Edit buttons in history
@@ -807,12 +1022,13 @@ document.getElementById('btn-export-excel').addEventListener('click', () => {
   const data = filtered.map(r => ({
     'Estado': r.status === 'active' ? 'Activo' : 'Finalizado',
     'Placa': r.plate,
-    'Nombre Completo': r.fullName,
+    'Nombre del Cliente': r.fullName,
     'DNI': r.dni,
     'Celular': r.phone,
     'Hora de Ingreso': r.entryTime ? new Date(r.entryTime).toLocaleString('es-PE') : '',
     'Hora de Salida': r.exitTime ? new Date(r.exitTime).toLocaleString('es-PE') : '',
     'Horas Totales': r.totalHours !== null ? r.totalHours : '',
+    'Descuento (S/)': r.discount || 0,
     'Monto (S/)': r.amount !== null ? r.amount : ''
   }));
 
@@ -987,9 +1203,62 @@ function renderRevenue() {
       <td>${formatDateTime(r.entryTime)}</td>
       <td>${formatDateTime(r.exitTime)}</td>
       <td>${r.totalHours !== null ? r.totalHours.toFixed(2) + ' hrs' : '—'}</td>
+      <td>${r.discount ? 'S/ ' + r.discount.toFixed(2) : '—'}</td>
       <td><span class="cell-amount">S/ ${r.amount.toFixed(2)}</span></td>
     </tr>
   `).join('');
+
+  // Render pending payments
+  renderPendingPayments();
+}
+
+function renderPendingPayments() {
+  const records = getRecords();
+  const pending = records.filter(r => r.status === 'pending_payment');
+  const totalPending = pending.reduce((sum, r) => sum + (r.amount || 0), 0);
+
+  document.getElementById('pending-count-badge').textContent = pending.length;
+  document.getElementById('pending-total-amount').textContent = `S/ ${totalPending.toFixed(2)}`;
+
+  const tbody = document.getElementById('pending-table-body');
+  const table = document.getElementById('pending-table');
+  const emptyPending = document.getElementById('empty-pending');
+
+  if (pending.length === 0) {
+    table.style.display = 'none';
+    emptyPending.style.display = '';
+    return;
+  }
+
+  table.style.display = '';
+  emptyPending.style.display = 'none';
+
+  tbody.innerHTML = pending.map(r => `
+    <tr>
+      <td><span class="cell-plate">${escapeHtml(r.plate)}</span></td>
+      <td><span class="cell-name">${escapeHtml(r.fullName)}</span></td>
+      <td>${formatDateTime(r.exitTime)}</td>
+      <td>${r.totalHours !== null ? r.totalHours.toFixed(2) + ' hrs' : '—'}</td>
+      <td><span class="cell-amount cell-pending">S/ ${r.amount.toFixed(2)}</span></td>
+      <td>
+        <button class="btn btn-sm btn-success" data-pay-pending="${r.id}" title="Confirmar Pago">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px"><path d="M20 6L9 17l-5-5"/></svg>
+          Cobrado
+        </button>
+      </td>
+    </tr>
+  `).join('');
+
+  tbody.querySelectorAll('[data-pay-pending]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const record = markPendingAsPaid(btn.dataset.payPending);
+      if (record) {
+        showToast(`Pago confirmado — ${record.plate}: S/ ${record.amount.toFixed(2)}`);
+        renderRevenue();
+        renderDashboard();
+      }
+    });
+  });
 }
 
 // Revenue filter buttons
