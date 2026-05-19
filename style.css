@@ -2514,20 +2514,65 @@ body {
   /* Sidebar becomes a slide-over drawer */
   .sidebar {
     position: fixed;
-    top: 0;
+    top: auto;
     left: 0;
+    right: 0;
     bottom: 0;
+    width: 100%;
+    height: auto;
+    min-width: 100%;
     z-index: 150;
-    transform: translateX(-100%);
+    transform: translateY(100%);
     transition: transform 0.3s var(--ease);
-    width: 280px;
-    min-width: 280px;
+    border-radius: 20px 20px 0 0;
+    padding: 10px 10px 10px 70px; /* Leave space on left for hamburger */
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.1);
+    flex-direction: row;
+    justify-content: space-between;
   }
   .sidebar.open {
-    transform: translateX(0);
+    transform: translateY(0);
   }
+  
+  /* Make main content leave space at bottom so we can interact while open */
+  .main-content {
+    width: 100%;
+    padding-bottom: 90px;
+  }
+
   .sidebar-overlay.active {
-    display: block;
+    display: none; /* User doesn't want overlay blocking interactions */
+  }
+
+  .sidebar-header, .sidebar-footer {
+    display: none; /* Hide logo and user info on mobile bottom bar */
+  }
+
+  .sidebar-nav {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 8px;
+    padding: 0;
+    width: 100%;
+  }
+
+  .nav-item {
+    flex: 1;
+    flex-direction: column;
+    padding: 8px 4px;
+    gap: 4px;
+    min-width: 60px;
+  }
+  
+  .nav-item span {
+    font-size: 0.65rem;
+  }
+  
+  .nav-item svg {
+    margin: 0;
+    width: 20px;
+    height: 20px;
   }
 
   /* Main content fills screen */
