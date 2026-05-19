@@ -2463,8 +2463,8 @@ body {
 .mobile-menu-toggle {
   display: none;
   position: fixed;
-  top: 12px;
-  left: 12px;
+  bottom: 20px;
+  left: 20px;
   z-index: 200;
   width: 44px;
   height: 44px;
