@@ -2536,11 +2536,14 @@ body {
   
   .nav-item.active {
     background: transparent;
-    color: var(--primary);
+    color: #000000;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    font-weight: 700;
   }
 
   .nav-item.active svg {
-    color: var(--primary);
+    color: #000000;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
   }
 
   .nav-item span {
