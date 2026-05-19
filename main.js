@@ -80,7 +80,7 @@ function markExit(recordId, discount = 0) {
   return record;
 }
 
-function markExitPending(recordId) {
+function markExitPending(recordId, discount = 0) {
   const records = getRecords();
   const config = getConfig();
   const record = records.find(r => r.id === recordId);
@@ -105,8 +105,9 @@ function markExitPending(recordId) {
   }
 
   record.totalHours = totalHours;
-  record.discount = 0;
-  record.amount = Math.round(totalHours * config.pricePerHour * 100) / 100;
+  const grossAmount = Math.round(totalHours * config.pricePerHour * 100) / 100;
+  record.discount = Math.min(discount, grossAmount);
+  record.amount = Math.round((grossAmount - record.discount) * 100) / 100;
   record.status = 'pending_payment';
 
   saveRecords(records);
@@ -548,7 +549,9 @@ document.getElementById('modal-exit-confirm').addEventListener('click', () => {
 
 document.getElementById('modal-exit-pending').addEventListener('click', () => {
   if (!pendingExitId) return;
-  const record = markExitPending(pendingExitId);
+  const discountInput = document.getElementById('modal-discount-input');
+  const discount = discountInput ? (parseFloat(discountInput.value) || 0) : 0;
+  const record = markExitPending(pendingExitId, discount);
   if (record) {
     showToast(`Salida sin pago registrada — ${record.plate}: S/ ${record.amount.toFixed(2)} pendiente`, 'error');
     renderDashboard();
@@ -760,6 +763,8 @@ function renderHistory() {
       <td>${formatDateTime(r.entryTime)}</td>
       <td>${r.exitTime ? formatDateTime(r.exitTime) : '<span class="cell-muted">En espera</span>'}</td>
       <td>${r.totalHours !== null ? r.totalHours.toFixed(2) + ' hrs' : '<span class="cell-muted">—</span>'}</td>
+      <td><span class="cell-amount">${r.amount !== null ? 'S/ ' + ((r.amount || 0) + (r.discount || 0)).toFixed(2) : '<span class="cell-muted">—</span>'}</span></td>
+      <td>${r.discount ? '<span class="cell-pending">S/ ' + r.discount.toFixed(2) + '</span>' : '<span class="cell-muted">—</span>'}</td>
       <td><span class="cell-amount">${r.amount !== null ? 'S/ ' + r.amount.toFixed(2) : '<span class="cell-muted">—</span>'}</span></td>
       <td style="display:flex; gap:6px; align-items:center;">
         ${r.status === 'active'
@@ -1073,17 +1078,20 @@ function renderRevenue() {
     table.style.display = '';
     emptyRevenue.style.display = 'none';
 
-    tbody.innerHTML = filtered.map(r => `
+    tbody.innerHTML = filtered.map(r => {
+      const grossAmount = (r.amount || 0) + (r.discount || 0);
+      return `
       <tr>
         <td><span class="cell-plate">${escapeHtml(r.plate)}</span></td>
         <td><span class="cell-name">${escapeHtml(r.fullName)}</span></td>
         <td>${formatDateTime(r.entryTime)}</td>
         <td>${formatDateTime(r.exitTime)}</td>
         <td>${r.totalHours !== null ? r.totalHours.toFixed(2) + ' hrs' : '—'}</td>
-        <td>${r.discount ? 'S/ ' + r.discount.toFixed(2) : '—'}</td>
+        <td><span class="cell-amount">S/ ${grossAmount.toFixed(2)}</span></td>
+        <td>${r.discount ? '<span class="cell-pending">S/ ' + r.discount.toFixed(2) + '</span>' : '<span class="cell-muted">—</span>'}</td>
         <td><span class="cell-amount">S/ ${r.amount.toFixed(2)}</span></td>
       </tr>
-    `).join('');
+    `}).join('');
   }
 
   // Render pending payments
@@ -1111,12 +1119,16 @@ function renderPendingPayments() {
   table.style.display = '';
   emptyPending.style.display = 'none';
 
-  tbody.innerHTML = pending.map(r => `
+  tbody.innerHTML = pending.map(r => {
+    const grossAmount = (r.amount || 0) + (r.discount || 0);
+    return `
     <tr>
       <td><span class="cell-plate">${escapeHtml(r.plate)}</span></td>
       <td><span class="cell-name">${escapeHtml(r.fullName)}</span></td>
       <td>${formatDateTime(r.exitTime)}</td>
       <td>${r.totalHours !== null ? r.totalHours.toFixed(2) + ' hrs' : '—'}</td>
+      <td><span class="cell-amount">S/ ${grossAmount.toFixed(2)}</span></td>
+      <td>${r.discount ? '<span class="cell-pending">S/ ' + r.discount.toFixed(2) + '</span>' : '<span class="cell-muted">—</span>'}</td>
       <td><span class="cell-amount cell-pending">S/ ${r.amount.toFixed(2)}</span></td>
       <td>
         <button class="btn btn-sm btn-success" data-pay-pending="${r.id}" title="Monto Cancelado">
@@ -1125,7 +1137,7 @@ function renderPendingPayments() {
         </button>
       </td>
     </tr>
-  `).join('');
+  `}).join('');
 
   tbody.querySelectorAll('[data-pay-pending]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1161,7 +1173,8 @@ function generateReceiptCanvas(record) {
   const canvas = document.createElement('canvas');
   const dpr = 2; // High resolution
   const w = 400;
-  const h = 580;
+  const hasDiscount = record.discount && record.discount > 0;
+  const h = hasDiscount ? 660 : 580;
   canvas.width = w * dpr;
   canvas.height = h * dpr;
   canvas.style.width = w + 'px';
@@ -1269,6 +1282,25 @@ function generateReceiptCanvas(record) {
   drawRow('Precio por Hora', `S/ ${config.pricePerHour.toFixed(2)}`, y);
 
   y += 30;
+
+  // If there is a discount, show subtotal, discount, then total
+  if (hasDiscount) {
+    const grossAmount = record.amount + record.discount;
+    drawRow('Subtotal', `S/ ${grossAmount.toFixed(2)}`, y);
+    y += 30;
+
+    // Draw discount in a highlighted color
+    ctx.font = '500 12px Inter, sans-serif';
+    ctx.fillStyle = '#6b7280';
+    ctx.textAlign = 'left';
+    ctx.fillText('Descuento', 40, y);
+    ctx.font = 'bold 13px Inter, sans-serif';
+    ctx.fillStyle = '#dc2626';
+    ctx.textAlign = 'right';
+    ctx.fillText(`- S/ ${record.discount.toFixed(2)}`, w - 40, y);
+
+    y += 30;
+  }
 
   // Divider before total
   ctx.strokeStyle = '#e5e7eb';
