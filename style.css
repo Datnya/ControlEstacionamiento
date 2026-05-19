@@ -706,8 +706,15 @@ body {
 }
 
 /* ---------- FORM ---------- */
+.register-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 24px;
+  align-items: start;
+}
+
 .form-container {
-  max-width: 800px;
+  min-width: 0;
 }
 
 .register-form {
@@ -2282,4 +2289,172 @@ body {
   background: #fffbeb;
   color: #d97706;
   border: 1px solid #fde68a;
+}
+
+/* ========== STAR / FREQUENT BUTTON ========== */
+.btn-star {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #fff;
+  border: 1px solid #f59e0b;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-family: var(--font);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--duration) var(--ease);
+}
+.btn-star:hover {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  border-color: #d97706;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+.btn-star svg {
+  flex-shrink: 0;
+}
+
+/* ========== FREQUENT CLIENTS PANEL ========== */
+.frequent-clients-panel {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.frequent-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--gray-150);
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+}
+
+.frequent-panel-title {
+  flex: 1;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--gray-800);
+}
+
+.frequent-clients-list {
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.frequent-client-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--duration) var(--ease);
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.frequent-client-card:hover {
+  background: var(--gray-50);
+  border-color: var(--gray-200);
+  box-shadow: var(--shadow-xs);
+}
+
+.frequent-client-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.frequent-client-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.frequent-client-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--gray-800);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.frequent-client-plate {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--gray-500);
+  letter-spacing: 0.5px;
+}
+
+.frequent-client-phone {
+  font-size: 0.72rem;
+  color: var(--gray-400);
+}
+
+.btn-delete-frequent {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--gray-400);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--duration) var(--ease);
+  flex-shrink: 0;
+  opacity: 0;
+}
+
+.frequent-client-card:hover .btn-delete-frequent {
+  opacity: 1;
+}
+
+.btn-delete-frequent:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* ========== TICKET VIEW BUTTON ========== */
+.btn-view-ticket {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  background: var(--gray-100);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-sm);
+  font-family: var(--font);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--gray-600);
+  cursor: pointer;
+  transition: all var(--duration) var(--ease);
+}
+
+.btn-view-ticket:hover {
+  background: var(--gray-900);
+  color: var(--white);
+  border-color: var(--gray-900);
+}
+
+.btn-view-ticket svg {
+  width: 14px;
+  height: 14px;
 }

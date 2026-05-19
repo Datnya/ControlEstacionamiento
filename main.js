@@ -401,11 +401,121 @@ searchInput.addEventListener('input', () => {
 //  REGISTER
 // =============================================
 const registerForm = document.getElementById('register-form');
+const FREQUENT_KEY = 'parkcontrol_frequent_clients';
+
+function getFrequentClients() {
+  const raw = localStorage.getItem(FREQUENT_KEY);
+  return raw ? JSON.parse(raw) : [];
+}
+
+function saveFrequentClients(clients) {
+  localStorage.setItem(FREQUENT_KEY, JSON.stringify(clients));
+}
 
 function loadRegisterDefaults() {
   const config = getConfig();
   document.getElementById('current-price-display').textContent = `S/ ${config.pricePerHour.toFixed(2)}`;
+  renderFrequentClients();
 }
+
+function renderFrequentClients() {
+  const clients = getFrequentClients();
+  const list = document.getElementById('frequent-clients-list');
+  const emptyState = document.getElementById('empty-frequent');
+  const badge = document.getElementById('frequent-count-badge');
+
+  badge.textContent = clients.length;
+
+  if (clients.length === 0) {
+    list.innerHTML = '';
+    list.appendChild(emptyState);
+    emptyState.style.display = '';
+    return;
+  }
+
+  // Hide empty state
+  list.innerHTML = clients.map(c => {
+    const initials = (c.fullName || 'NN').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    return `
+    <div class="frequent-client-card" data-frequent-id="${c.id}">
+      <div class="frequent-client-avatar">${initials}</div>
+      <div class="frequent-client-info">
+        <div class="frequent-client-name">${escapeHtml(c.fullName)}</div>
+        <div class="frequent-client-plate">${escapeHtml(c.plate)}</div>
+        <div class="frequent-client-phone">${escapeHtml(c.phone)}</div>
+      </div>
+      <button class="btn-delete-frequent" data-delete-frequent="${c.id}" title="Eliminar cliente frecuente">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+  `}).join('');
+
+  // Click on card = auto-fill form
+  list.querySelectorAll('.frequent-client-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      // Don't auto-fill if clicking delete button
+      if (e.target.closest('.btn-delete-frequent')) return;
+      const client = clients.find(c => c.id === card.dataset.frequentId);
+      if (client) {
+        document.getElementById('input-placa').value = client.plate;
+        document.getElementById('input-nombre').value = client.fullName;
+        document.getElementById('input-dni').value = client.dni || '';
+        document.getElementById('input-celular').value = client.phone;
+        showToast(`Datos de ${client.fullName} cargados`);
+      }
+    });
+  });
+
+  // Delete buttons
+  list.querySelectorAll('[data-delete-frequent]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.deleteFrequent;
+      const updated = getFrequentClients().filter(c => c.id !== id);
+      saveFrequentClients(updated);
+      showToast('Cliente frecuente eliminado');
+      renderFrequentClients();
+    });
+  });
+}
+
+// Save as frequent client
+document.getElementById('btn-save-frequent').addEventListener('click', () => {
+  const plate = document.getElementById('input-placa').value.trim().toUpperCase();
+  const fullName = document.getElementById('input-nombre').value.trim();
+  const dni = document.getElementById('input-dni').value.trim();
+  const phone = document.getElementById('input-celular').value.trim();
+
+  if (!plate || !phone) {
+    showToast('Llena al menos Placa y Celular para guardar como frecuente', 'error');
+    return;
+  }
+
+  const clients = getFrequentClients();
+  const exists = clients.find(c => c.plate === plate);
+  if (exists) {
+    // Update existing
+    exists.fullName = fullName || exists.fullName;
+    exists.dni = dni || exists.dni;
+    exists.phone = phone || exists.phone;
+    saveFrequentClients(clients);
+    showToast(`Cliente frecuente ${plate} actualizado`);
+  } else {
+    clients.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      plate,
+      fullName: fullName || 'Sin nombre',
+      dni: dni || '—',
+      phone
+    });
+    saveFrequentClients(clients);
+    showToast(`★ ${fullName || plate} guardado como cliente frecuente`);
+  }
+
+  renderFrequentClients();
+});
 
 registerForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -1090,8 +1200,25 @@ function renderRevenue() {
         <td><span class="cell-amount">S/ ${grossAmount.toFixed(2)}</span></td>
         <td>${r.discount ? '<span class="cell-pending">S/ ' + r.discount.toFixed(2) + '</span>' : '<span class="cell-muted">—</span>'}</td>
         <td><span class="cell-amount">S/ ${r.amount.toFixed(2)}</span></td>
+        <td>
+          <button class="btn-view-ticket" data-view-ticket="${r.id}" title="Ver Comprobante">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+            Ver Ticket
+          </button>
+        </td>
       </tr>
     `}).join('');
+
+    // Bind ticket view buttons
+    tbody.querySelectorAll('[data-view-ticket]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const record = filtered.find(r => r.id === btn.dataset.viewTicket);
+        if (record) {
+          lastCompletedRecord = record;
+          openReceiptModal(record);
+        }
+      });
+    });
   }
 
   // Render pending payments

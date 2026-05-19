@@ -199,77 +199,101 @@
           </div>
         </div>
 
-        <div class="form-container">
-          <form id="register-form" class="register-form" autocomplete="off">
-            <div class="form-grid">
-              <div class="form-group">
-                <label class="form-label" for="input-placa">
-                  <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                    <rect x="2" y="6" width="20" height="12" rx="2"/>
-                    <path d="M6 12h12"/>
-                  </svg>
-                  Placa del Vehículo
-                </label>
-                <input type="text" class="form-input" id="input-placa" placeholder="Ej: ABC-123" required maxlength="10" />
+        <div class="register-layout">
+          <div class="form-container">
+            <form id="register-form" class="register-form" autocomplete="off">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="input-placa">
+                    <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                      <rect x="2" y="6" width="20" height="12" rx="2"/>
+                      <path d="M6 12h12"/>
+                    </svg>
+                    Placa del Vehículo
+                  </label>
+                  <input type="text" class="form-input" id="input-placa" placeholder="Ej: ABC-123" required maxlength="10" />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="input-nombre">
+                    <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                      <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+                      <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    Nombre del cliente <span class="optional-tag">(Opcional)</span>
+                  </label>
+                  <input type="text" class="form-input" id="input-nombre" placeholder="Nombre del cliente" />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="input-dni">
+                    <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                      <rect x="3" y="4" width="18" height="16" rx="2"/>
+                      <path d="M7 8h4M7 12h10M7 16h6"/>
+                    </svg>
+                    Nro. de DNI <span class="optional-tag">(Opcional)</span>
+                  </label>
+                  <input type="text" class="form-input" id="input-dni" placeholder="Documento de identidad" maxlength="15" pattern="[0-9]*" inputmode="numeric" />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="input-celular">
+                    <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                      <rect x="5" y="2" width="14" height="20" rx="3"/>
+                      <path d="M12 18h.01"/>
+                    </svg>
+                    Nro. de Celular
+                  </label>
+                  <input type="text" class="form-input" id="input-celular" placeholder="Número de contacto" required maxlength="15" pattern="[0-9]*" inputmode="numeric" />
+                </div>
               </div>
 
-              <div class="form-group">
-                <label class="form-label" for="input-nombre">
-                  <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                    <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
-                    <circle cx="12" cy="7" r="4"/>
+              <div class="form-info-bar">
+                <div class="info-item">
+                  <svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
                   </svg>
-                  Nombre del cliente <span class="optional-tag">(Opcional)</span>
-                </label>
-                <input type="text" class="form-input" id="input-nombre" placeholder="Nombre del cliente" />
+                  <span>La hora de ingreso se registrará automáticamente al guardar</span>
+                </div>
+                <div class="info-item">
+                  <svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+                  </svg>
+                  <span>Precio actual: <strong id="current-price-display">S/ 5.00</strong> por hora</span>
+                </div>
               </div>
 
-              <div class="form-group">
-                <label class="form-label" for="input-dni">
-                  <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                    <rect x="3" y="4" width="18" height="16" rx="2"/>
-                    <path d="M7 8h4M7 12h10M7 16h6"/>
-                  </svg>
-                  Nro. de DNI <span class="optional-tag">(Opcional)</span>
-                </label>
-                <input type="text" class="form-input" id="input-dni" placeholder="Documento de identidad" maxlength="15" pattern="[0-9]*" inputmode="numeric" />
+              <div class="form-actions">
+                <button type="button" class="btn btn-secondary" id="btn-clear-form">Limpiar</button>
+                <button type="button" class="btn btn-star" id="btn-save-frequent" title="Guardar como Cliente Frecuente">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:16px;height:16px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  Guardar Frecuente
+                </button>
+                <button type="submit" class="btn btn-primary btn-lg" id="btn-register">
+                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                  Registrar Ingreso
+                </button>
               </div>
+            </form>
+          </div>
 
-              <div class="form-group">
-                <label class="form-label" for="input-celular">
-                  <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                    <rect x="5" y="2" width="14" height="20" rx="3"/>
-                    <path d="M12 18h.01"/>
-                  </svg>
-                  Nro. de Celular
-                </label>
-                <input type="text" class="form-input" id="input-celular" placeholder="Número de contacto" required maxlength="15" pattern="[0-9]*" inputmode="numeric" />
-              </div>
+          <!-- Frequent Clients Panel -->
+          <div class="frequent-clients-panel" id="frequent-clients-panel">
+            <div class="frequent-panel-header">
+              <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:18px;height:18px;color:#f59e0b"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <h3 class="frequent-panel-title">Clientes Frecuentes</h3>
+              <span class="badge badge-warning" id="frequent-count-badge">0</span>
             </div>
-
-            <div class="form-info-bar">
-              <div class="info-item">
-                <svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                  <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+            <div class="frequent-clients-list" id="frequent-clients-list">
+              <div class="empty-state" id="empty-frequent" style="padding:24px 12px;">
+                <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="width:36px;height:36px">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                 </svg>
-                <span>La hora de ingreso se registrará automáticamente al guardar</span>
-              </div>
-              <div class="info-item">
-                <svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
-                </svg>
-                <span>Precio actual: <strong id="current-price-display">S/ 5.00</strong> por hora</span>
+                <p class="empty-title" style="font-size:13px">Sin clientes frecuentes</p>
+                <p class="empty-text" style="font-size:11px">Llena el formulario y presiona "Guardar Frecuente"</p>
               </div>
             </div>
-
-            <div class="form-actions">
-              <button type="button" class="btn btn-secondary" id="btn-clear-form">Limpiar</button>
-              <button type="submit" class="btn btn-primary btn-lg" id="btn-register">
-                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                Registrar Ingreso
-              </button>
-            </div>
-          </form>
+          </div>
         </div>
       </section>
 
@@ -427,6 +451,7 @@
                   <th>Monto Original</th>
                   <th>Descuento</th>
                   <th>Monto Pagado (S/)</th>
+                  <th>Ticket</th>
                 </tr>
               </thead>
               <tbody id="revenue-table-body">
