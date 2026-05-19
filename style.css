@@ -2459,37 +2459,8 @@ body {
   height: 14px;
 }
 
-/* ========== MOBILE MENU TOGGLE ========== */
-.mobile-menu-toggle {
-  display: none;
-  position: fixed;
-  bottom: 20px;
-  left: 20px;
-  z-index: 200;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  border: none;
-  background: var(--gray-900);
-  color: var(--white);
-  cursor: pointer;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-lg);
-  transition: all var(--duration) var(--ease);
-}
-.mobile-menu-toggle svg {
-  width: 22px;
-  height: 22px;
-}
-
 .sidebar-overlay {
   display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.5);
-  z-index: 99;
-  backdrop-filter: blur(2px);
 }
 
 /* ========== RESPONSIVE — TABLET & MOBILE ========== */
@@ -2506,12 +2477,7 @@ body {
 }
 
 @media (max-width: 768px) {
-  /* Show mobile toggle */
-  .mobile-menu-toggle {
-    display: flex;
-  }
-
-  /* Sidebar becomes a slide-over drawer */
+  /* Sidebar becomes a static bottom tab bar */
   .sidebar {
     position: fixed;
     top: auto;
@@ -2522,22 +2488,20 @@ body {
     height: auto;
     min-width: 100%;
     z-index: 150;
-    transform: translateY(100%);
-    transition: transform 0.3s var(--ease);
+    transform: translateY(0); /* Always visible */
     border-radius: 20px 20px 0 0;
-    padding: 10px 10px 10px 70px; /* Leave space on left for hamburger */
-    box-shadow: 0 -10px 30px rgba(0,0,0,0.1);
+    padding: 8px 10px;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
     flex-direction: row;
     justify-content: space-between;
-  }
-  .sidebar.open {
-    transform: translateY(0);
+    background: var(--white);
+    border-top: 1px solid var(--gray-200);
   }
   
   /* Make main content leave space at bottom so we can interact while open */
   .main-content {
     width: 100%;
-    padding-bottom: 90px;
+    padding-bottom: 75px;
   }
 
   .sidebar-overlay.active {
@@ -2551,8 +2515,10 @@ body {
   .sidebar-nav {
     display: flex;
     flex-direction: row;
-    overflow-x: auto;
-    gap: 8px;
+    overflow-x: visible; /* Ensure it does not scroll */
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
     padding: 0;
     width: 100%;
   }
@@ -2560,19 +2526,35 @@ body {
   .nav-item {
     flex: 1;
     flex-direction: column;
-    padding: 8px 4px;
+    padding: 6px 2px;
     gap: 4px;
-    min-width: 60px;
+    min-width: 0;
+    text-align: center;
+    justify-content: center;
+    background: transparent;
   }
   
+  .nav-item.active {
+    background: transparent;
+    color: var(--primary);
+  }
+
+  .nav-item.active svg {
+    color: var(--primary);
+  }
+
   .nav-item span {
-    font-size: 0.65rem;
+    font-size: 0.6rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
   }
   
   .nav-item svg {
-    margin: 0;
-    width: 20px;
-    height: 20px;
+    margin: 0 auto;
+    width: 22px;
+    height: 22px;
   }
 
   /* Main content fills screen */
