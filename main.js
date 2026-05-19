@@ -1069,23 +1069,22 @@ function renderRevenue() {
   if (filtered.length === 0) {
     table.style.display = 'none';
     emptyRevenue.style.display = '';
-    return;
+  } else {
+    table.style.display = '';
+    emptyRevenue.style.display = 'none';
+
+    tbody.innerHTML = filtered.map(r => `
+      <tr>
+        <td><span class="cell-plate">${escapeHtml(r.plate)}</span></td>
+        <td><span class="cell-name">${escapeHtml(r.fullName)}</span></td>
+        <td>${formatDateTime(r.entryTime)}</td>
+        <td>${formatDateTime(r.exitTime)}</td>
+        <td>${r.totalHours !== null ? r.totalHours.toFixed(2) + ' hrs' : '—'}</td>
+        <td>${r.discount ? 'S/ ' + r.discount.toFixed(2) : '—'}</td>
+        <td><span class="cell-amount">S/ ${r.amount.toFixed(2)}</span></td>
+      </tr>
+    `).join('');
   }
-
-  table.style.display = '';
-  emptyRevenue.style.display = 'none';
-
-  tbody.innerHTML = filtered.map(r => `
-    <tr>
-      <td><span class="cell-plate">${escapeHtml(r.plate)}</span></td>
-      <td><span class="cell-name">${escapeHtml(r.fullName)}</span></td>
-      <td>${formatDateTime(r.entryTime)}</td>
-      <td>${formatDateTime(r.exitTime)}</td>
-      <td>${r.totalHours !== null ? r.totalHours.toFixed(2) + ' hrs' : '—'}</td>
-      <td>${r.discount ? 'S/ ' + r.discount.toFixed(2) : '—'}</td>
-      <td><span class="cell-amount">S/ ${r.amount.toFixed(2)}</span></td>
-    </tr>
-  `).join('');
 
   // Render pending payments
   renderPendingPayments();
