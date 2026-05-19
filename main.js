@@ -893,7 +893,7 @@ function renderHistory() {
             </button>`
     : ''}
         ${r.status === 'pending_payment'
-    ? `<button class="btn btn-sm btn-success" data-pay-hist="${r.id}" title="Marcar como Pagado">
+    ? `<button class="btn btn-sm btn-success" data-pay-hist="${r.id}" title="Monto Cancelado">
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px">
                 <path d="M20 6L9 17l-5-5"/>
               </svg>
@@ -926,6 +926,8 @@ function renderHistory() {
         showToast(`Pago confirmado — ${record.plate}: S/ ${record.amount.toFixed(2)}`);
         renderHistory();
         renderDashboard();
+        lastCompletedRecord = record;
+        openReceiptModal(record);
       }
     });
   });
@@ -1241,9 +1243,9 @@ function renderPendingPayments() {
       <td>${r.totalHours !== null ? r.totalHours.toFixed(2) + ' hrs' : '—'}</td>
       <td><span class="cell-amount cell-pending">S/ ${r.amount.toFixed(2)}</span></td>
       <td>
-        <button class="btn btn-sm btn-success" data-pay-pending="${r.id}" title="Confirmar Pago">
+        <button class="btn btn-sm btn-success" data-pay-pending="${r.id}" title="Monto Cancelado">
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px"><path d="M20 6L9 17l-5-5"/></svg>
-          Cobrado
+          Monto Cancelado
         </button>
       </td>
     </tr>
@@ -1256,6 +1258,8 @@ function renderPendingPayments() {
         showToast(`Pago confirmado — ${record.plate}: S/ ${record.amount.toFixed(2)}`);
         renderRevenue();
         renderDashboard();
+        lastCompletedRecord = record;
+        openReceiptModal(record);
       }
     });
   });
