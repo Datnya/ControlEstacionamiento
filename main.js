@@ -227,6 +227,29 @@ function navigateTo(sectionId) {
   if (sectionId === 'settings') loadSettings();
   if (sectionId === 'register') loadRegisterDefaults();
   if (sectionId === 'revenue') renderRevenue();
+
+  // Close mobile sidebar if open
+  closeMobileMenu();
+}
+
+const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+const sidebar = document.getElementById('sidebar');
+const sidebarOverlay = document.getElementById('sidebar-overlay');
+
+function closeMobileMenu() {
+  sidebar.classList.remove('open');
+  sidebarOverlay.classList.remove('active');
+}
+
+if (mobileMenuToggle) {
+  mobileMenuToggle.addEventListener('click', () => {
+    sidebar.classList.add('open');
+    sidebarOverlay.classList.add('active');
+  });
+}
+
+if (sidebarOverlay) {
+  sidebarOverlay.addEventListener('click', closeMobileMenu);
 }
 
 navItems.forEach(item => {

@@ -2458,3 +2458,296 @@ body {
   width: 14px;
   height: 14px;
 }
+
+/* ========== MOBILE MENU TOGGLE ========== */
+.mobile-menu-toggle {
+  display: none;
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 200;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: var(--gray-900);
+  color: var(--white);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-lg);
+  transition: all var(--duration) var(--ease);
+}
+.mobile-menu-toggle svg {
+  width: 22px;
+  height: 22px;
+}
+
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 99;
+  backdrop-filter: blur(2px);
+}
+
+/* ========== RESPONSIVE — TABLET & MOBILE ========== */
+@media (max-width: 1024px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .register-layout {
+    grid-template-columns: 1fr;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Show mobile toggle */
+  .mobile-menu-toggle {
+    display: flex;
+  }
+
+  /* Sidebar becomes a slide-over drawer */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 150;
+    transform: translateX(-100%);
+    transition: transform 0.3s var(--ease);
+    width: 280px;
+    min-width: 280px;
+  }
+  .sidebar.open {
+    transform: translateX(0);
+  }
+  .sidebar-overlay.active {
+    display: block;
+  }
+
+  /* Main content fills screen */
+  .main-content {
+    width: 100%;
+  }
+
+  .section {
+    padding: 70px 16px 24px;
+  }
+
+  /* Stats */
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .stat-card {
+    padding: 14px;
+    gap: 10px;
+  }
+  .stat-card-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .stat-card-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .stat-card-value {
+    font-size: 1.1rem;
+  }
+  .stat-card-label {
+    font-size: 0.7rem;
+  }
+
+  /* Section headers */
+  .section-header {
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .section-title {
+    font-size: 1.35rem;
+  }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+  .header-actions .btn {
+    flex: 1;
+    justify-content: center;
+    font-size: 0.8rem;
+    padding: 8px 12px;
+  }
+
+  /* Vehicle cards */
+  .vehicles-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  /* Search */
+  .search-container {
+    margin-bottom: 16px;
+  }
+  .search-input {
+    padding: 12px 12px 12px 44px;
+    font-size: 0.9rem;
+  }
+  .search-shortcut {
+    display: none;
+  }
+
+  /* Forms */
+  .register-layout {
+    grid-template-columns: 1fr;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .register-form {
+    padding: 20px;
+  }
+  .form-info-bar {
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+  .form-actions {
+    flex-wrap: wrap;
+  }
+  .form-actions .btn {
+    flex: 1;
+    min-width: 120px;
+    justify-content: center;
+  }
+
+  /* Frequent clients panel */
+  .frequent-clients-panel {
+    margin-top: 0;
+  }
+
+  /* Tables — horizontal scroll */
+  .table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .data-table {
+    min-width: 700px;
+  }
+  .data-table th,
+  .data-table td {
+    padding: 10px 8px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  /* Filters */
+  .filters-bar {
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+  .filter-buttons {
+    flex-wrap: wrap;
+  }
+
+  /* Revenue */
+  .revenue-filter-bar {
+    overflow-x: auto;
+  }
+  .revenue-summary {
+    gap: 12px;
+  }
+  .revenue-main-card {
+    padding: 16px;
+  }
+  .revenue-stats-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  /* Modals */
+  .modal-content {
+    width: 95%;
+    max-width: 420px;
+    margin: 16px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-body {
+    padding: 16px;
+  }
+  .modal-footer {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .modal-footer .btn {
+    flex: 1;
+    min-width: 100px;
+    justify-content: center;
+  }
+
+  /* Quick register btn */
+  #btn-quick-register {
+    font-size: 0.8rem;
+    padding: 8px 14px;
+  }
+
+  /* Active vehicles header */
+  .active-vehicles-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Receipt modal */
+  .receipt-preview-container {
+    overflow-x: auto;
+  }
+  .receipt-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .receipt-actions .btn {
+    flex: 1;
+    min-width: 120px;
+    justify-content: center;
+  }
+
+  /* Settings */
+  .settings-container {
+    gap: 16px;
+  }
+  .settings-card {
+    padding: 16px;
+  }
+
+  /* Pending section */
+  .pending-header {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  .section {
+    padding: 64px 12px 20px;
+  }
+  .section-title {
+    font-size: 1.2rem;
+  }
+  .vehicle-card {
+    padding: 16px;
+  }
+  .vehicle-plate {
+    font-size: 1rem;
+  }
+}
