@@ -230,7 +230,7 @@ body {
 
 .section {
   display: none;
-  padding: 32px 40px 40px;
+  padding: 32px 40px 120px;
   animation: fadeInSection 0.35s var(--ease);
 }
 
@@ -1689,7 +1689,7 @@ body {
     padding: 12px;
   }
   .section {
-    padding: 24px 20px;
+    padding: 24px 20px 120px;
   }
   .form-grid {
     grid-template-columns: 1fr;
@@ -1776,7 +1776,7 @@ body {
   }
 
   .section {
-    padding: 20px 16px 80px;
+    padding: 20px 16px 120px;
   }
 
   .section-title {
@@ -2578,7 +2578,7 @@ body {
   }
 
   .section {
-    padding: 70px 16px 24px;
+    padding: 70px 16px 120px;
   }
 
   /* Stats */
@@ -2781,7 +2781,7 @@ body {
     grid-template-columns: 1fr;
   }
   .section {
-    padding: 64px 12px 20px;
+    padding: 64px 12px 120px;
   }
   .section-title {
     font-size: 1.2rem;

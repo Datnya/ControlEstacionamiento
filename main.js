@@ -1859,7 +1859,7 @@ if (inputNightShift) {
   inputNightShift.addEventListener('change', () => {
     const isChecked = inputNightShift.checked;
     document.getElementById('night-shift-status').textContent = isChecked ? 'Activado' : 'Desactivado';
-    document.getElementById('vehicle-type-group').style.display = isChecked ? 'block' : 'none';
+    document.getElementById('vehicle-type-group').style.display = isChecked ? 'flex' : 'none';
   });
 }
 
@@ -1868,7 +1868,7 @@ if (editNightShift) {
   editNightShift.addEventListener('change', () => {
     const isChecked = editNightShift.checked;
     document.getElementById('edit-night-shift-status').textContent = isChecked ? 'Activado' : 'Desactivado';
-    document.getElementById('edit-vehicle-type-group').style.display = isChecked ? 'block' : 'none';
+    document.getElementById('edit-vehicle-type-group').style.display = isChecked ? 'flex' : 'none';
   });
 }
 
