@@ -252,7 +252,9 @@ const navItems = document.querySelectorAll('.nav-item');
 const sections = document.querySelectorAll('.section');
 
 function navigateTo(sectionId) {
-  window.scrollTo(0, 0);
+  const mainContent = document.querySelector('.main-content');
+  if (mainContent) mainContent.scrollTop = 0;
+  else window.scrollTo(0, 0);
   navItems.forEach(n => n.classList.remove('active'));
   sections.forEach(s => s.classList.remove('active'));
 
