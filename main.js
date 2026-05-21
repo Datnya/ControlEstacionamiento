@@ -12,6 +12,26 @@ import * as XLSX from 'xlsx';
 const DB_KEY = 'parkcontrol_records';
 const CONFIG_KEY = 'parkcontrol_config';
 
+const NIGHT_SHIFT_RATES = {
+  auto: 5.00,
+  camioneta: 7.00,
+  furgoneta: 15.00,
+  furgon_chico: 10.00,
+  furgon_grande: 20.00,
+  volquete: 35.00,
+  excavadora: 35.00
+};
+
+function calculateNights(entryIso, exitIso) {
+  const entry = new Date(entryIso);
+  const exit = new Date(exitIso);
+  const entryDateOnly = new Date(entry.getFullYear(), entry.getMonth(), entry.getDate());
+  const exitDateOnly = new Date(exit.getFullYear(), exit.getMonth(), exit.getDate());
+  const diffMs = exitDateOnly - entryDateOnly;
+  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+  return Math.max(1, diffDays);
+}
+
 function getConfig() {
   const raw = localStorage.getItem(CONFIG_KEY);
   if (raw) return JSON.parse(raw);
@@ -55,23 +75,32 @@ function markExit(recordId, discount = 0) {
   const exitTime = new Date();
   record.exitTime = exitTime.toISOString();
 
-  const entryDate = new Date(record.entryTime);
-  const diffMs = exitTime - entryDate;
-  const diffHours = diffMs / (1000 * 60 * 60);
-
-  let totalHours;
-  if (config.fractionMode === 'rounded') {
-    const fullHours = Math.floor(diffHours);
-    const minutes = (diffHours - fullHours) * 60;
-    totalHours = minutes > 30 ? fullHours + 1 : (minutes > 0 ? Math.max(fullHours, 1) : fullHours);
-    if (totalHours === 0) totalHours = 1;
+  let grossAmount;
+  if (record.nightShift) {
+    const nights = calculateNights(record.entryTime, record.exitTime);
+    record.totalHours = nights;
+    const rate = NIGHT_SHIFT_RATES[record.vehicleType] || 5.00;
+    grossAmount = nights * rate;
   } else {
-    totalHours = Math.round(diffHours * 100) / 100;
-    if (totalHours < 0.01) totalHours = 0.01;
+    const entryDate = new Date(record.entryTime);
+    const diffMs = exitTime - entryDate;
+    const diffHours = diffMs / (1000 * 60 * 60);
+
+    let totalHours;
+    if (config.fractionMode === 'rounded') {
+      const fullHours = Math.floor(diffHours);
+      const minutes = (diffHours - fullHours) * 60;
+      totalHours = minutes > 30 ? fullHours + 1 : (minutes > 0 ? Math.max(fullHours, 1) : fullHours);
+      if (totalHours === 0) totalHours = 1;
+    } else {
+      totalHours = Math.round(diffHours * 100) / 100;
+      if (totalHours < 0.01) totalHours = 0.01;
+    }
+
+    record.totalHours = totalHours;
+    grossAmount = Math.round(totalHours * config.pricePerHour * 100) / 100;
   }
 
-  record.totalHours = totalHours;
-  const grossAmount = Math.round(totalHours * config.pricePerHour * 100) / 100;
   record.discount = Math.min(discount, grossAmount);
   record.amount = Math.round((grossAmount - record.discount) * 100) / 100;
   record.status = 'completed';
@@ -89,23 +118,32 @@ function markExitPending(recordId, discount = 0) {
   const exitTime = new Date();
   record.exitTime = exitTime.toISOString();
 
-  const entryDate = new Date(record.entryTime);
-  const diffMs = exitTime - entryDate;
-  const diffHours = diffMs / (1000 * 60 * 60);
-
-  let totalHours;
-  if (config.fractionMode === 'rounded') {
-    const fullHours = Math.floor(diffHours);
-    const minutes = (diffHours - fullHours) * 60;
-    totalHours = minutes > 30 ? fullHours + 1 : (minutes > 0 ? Math.max(fullHours, 1) : fullHours);
-    if (totalHours === 0) totalHours = 1;
+  let grossAmount;
+  if (record.nightShift) {
+    const nights = calculateNights(record.entryTime, record.exitTime);
+    record.totalHours = nights;
+    const rate = NIGHT_SHIFT_RATES[record.vehicleType] || 5.00;
+    grossAmount = nights * rate;
   } else {
-    totalHours = Math.round(diffHours * 100) / 100;
-    if (totalHours < 0.01) totalHours = 0.01;
+    const entryDate = new Date(record.entryTime);
+    const diffMs = exitTime - entryDate;
+    const diffHours = diffMs / (1000 * 60 * 60);
+
+    let totalHours;
+    if (config.fractionMode === 'rounded') {
+      const fullHours = Math.floor(diffHours);
+      const minutes = (diffHours - fullHours) * 60;
+      totalHours = minutes > 30 ? fullHours + 1 : (minutes > 0 ? Math.max(fullHours, 1) : fullHours);
+      if (totalHours === 0) totalHours = 1;
+    } else {
+      totalHours = Math.round(diffHours * 100) / 100;
+      if (totalHours < 0.01) totalHours = 0.01;
+    }
+
+    record.totalHours = totalHours;
+    grossAmount = Math.round(totalHours * config.pricePerHour * 100) / 100;
   }
 
-  record.totalHours = totalHours;
-  const grossAmount = Math.round(totalHours * config.pricePerHour * 100) / 100;
   record.discount = Math.min(discount, grossAmount);
   record.amount = Math.round((grossAmount - record.discount) * 100) / 100;
   record.status = 'pending_payment';
@@ -547,6 +585,8 @@ registerForm.addEventListener('submit', (e) => {
   const fullName = document.getElementById('input-nombre').value.trim() || 'Sin nombre';
   const dni = document.getElementById('input-dni').value.trim() || '—';
   const phone = document.getElementById('input-celular').value.trim();
+  const nightShift = document.getElementById('input-night-shift').checked;
+  const vehicleType = nightShift ? document.getElementById('input-vehicle-type').value : null;
 
   if (!plate || !phone) {
     showToast('Por favor completa los campos obligatorios (Placa y Celular)', 'error');
@@ -560,14 +600,18 @@ registerForm.addEventListener('submit', (e) => {
     return;
   }
 
-  const record = addRecord({ plate, fullName, dni, phone });
+  const record = addRecord({ plate, fullName, dni, phone, nightShift, vehicleType });
   registerForm.reset();
+  document.getElementById('night-shift-status').textContent = 'Desactivado';
+  document.getElementById('vehicle-type-group').style.display = 'none';
   showToast(`Vehículo ${record.plate} registrado exitosamente`);
   setTimeout(() => navigateTo('dashboard'), 500);
 });
 
 document.getElementById('btn-clear-form').addEventListener('click', () => {
   registerForm.reset();
+  document.getElementById('night-shift-status').textContent = 'Desactivado';
+  document.getElementById('vehicle-type-group').style.display = 'none';
 });
 
 // =============================================
@@ -584,22 +628,57 @@ function openExitModal(recordId) {
 
   const config = getConfig();
   const now = new Date();
-  const entry = new Date(record.entryTime);
-  const diffMs = now - entry;
-  const diffHours = diffMs / (1000 * 60 * 60);
-
+  
   let estimatedHours;
-  if (config.fractionMode === 'rounded') {
-    const fullHours = Math.floor(diffHours);
-    const minutes = (diffHours - fullHours) * 60;
-    estimatedHours = minutes > 30 ? fullHours + 1 : Math.max(fullHours, 1);
-    if (estimatedHours === 0) estimatedHours = 1;
-  } else {
-    estimatedHours = Math.round(diffHours * 100) / 100;
-    if (estimatedHours < 0.01) estimatedHours = 0.01;
-  }
+  let estimatedAmount;
+  let durationLabel;
+  let durationValue;
+  let rateLabel;
+  let rateValue;
 
-  const estimatedAmount = Math.round(estimatedHours * config.pricePerHour * 100) / 100;
+  if (record.nightShift) {
+    const nights = calculateNights(record.entryTime, now.toISOString());
+    estimatedHours = nights; // to keep consistent variable name if needed
+    const rate = NIGHT_SHIFT_RATES[record.vehicleType] || 5.00;
+    estimatedAmount = nights * rate;
+
+    durationLabel = 'Noches Totales';
+    durationValue = `${nights} noche${nights !== 1 ? 's' : ''}`;
+    rateLabel = 'Precio por Noche';
+    
+    const vNames = {
+      auto: 'Auto',
+      camioneta: 'Camioneta',
+      furgoneta: 'Furgoneta',
+      furgon_chico: 'Furgón Chico',
+      furgon_grande: 'Furgón Grande',
+      volquete: 'Volquete',
+      excavadora: 'Máquina Excavadora'
+    };
+    const vName = vNames[record.vehicleType] || record.vehicleType || 'Auto';
+    rateValue = `S/ ${rate.toFixed(2)} (${vName})`;
+  } else {
+    const entry = new Date(record.entryTime);
+    const diffMs = now - entry;
+    const diffHours = diffMs / (1000 * 60 * 60);
+
+    if (config.fractionMode === 'rounded') {
+      const fullHours = Math.floor(diffHours);
+      const minutes = (diffHours - fullHours) * 60;
+      estimatedHours = minutes > 30 ? fullHours + 1 : Math.max(fullHours, 1);
+      if (estimatedHours === 0) estimatedHours = 1;
+    } else {
+      estimatedHours = Math.round(diffHours * 100) / 100;
+      if (estimatedHours < 0.01) estimatedHours = 0.01;
+    }
+
+    estimatedAmount = Math.round(estimatedHours * config.pricePerHour * 100) / 100;
+
+    durationLabel = 'Horas Totales';
+    durationValue = `${estimatedHours.toFixed(2)} hrs`;
+    rateLabel = 'Precio por Hora';
+    rateValue = `S/ ${config.pricePerHour.toFixed(2)}`;
+  }
 
   const body = document.getElementById('modal-exit-body');
   body.innerHTML = `
@@ -620,12 +699,12 @@ function openExitModal(recordId) {
       <span class="modal-detail-value">${formatDateTime(now.toISOString())}</span>
     </div>
     <div class="modal-detail">
-      <span class="modal-detail-label">Horas Totales</span>
-      <span class="modal-detail-value">${estimatedHours.toFixed(2)} hrs</span>
+      <span class="modal-detail-label">${durationLabel}</span>
+      <span class="modal-detail-value">${durationValue}</span>
     </div>
     <div class="modal-detail">
-      <span class="modal-detail-label">Precio por Hora</span>
-      <span class="modal-detail-value">S/ ${config.pricePerHour.toFixed(2)}</span>
+      <span class="modal-detail-label">${rateLabel}</span>
+      <span class="modal-detail-value">${rateValue}</span>
     </div>
     <div class="modal-detail">
       <span class="modal-detail-label">Subtotal</span>
@@ -753,6 +832,17 @@ function openEditModal(recordId) {
   document.getElementById('edit-ingreso').value = toLocalDatetimeString(record.entryTime);
   document.getElementById('edit-salida').value = record.exitTime ? toLocalDatetimeString(record.exitTime) : '';
 
+  const isNightShift = !!record.nightShift;
+  document.getElementById('edit-night-shift').checked = isNightShift;
+  document.getElementById('edit-night-shift-status').textContent = isNightShift ? 'Activado' : 'Desactivado';
+  document.getElementById('edit-vehicle-type-group').style.display = isNightShift ? 'block' : 'none';
+  if (record.vehicleType) {
+    document.getElementById('edit-vehicle-type').value = record.vehicleType;
+  }
+
+  document.getElementById('edit-monto').value = record.amount !== null ? record.amount : '';
+  document.getElementById('edit-detalles').value = record.details || '';
+
   document.getElementById('modal-edit').style.display = 'flex';
 }
 
@@ -770,6 +860,9 @@ document.getElementById('modal-edit-confirm').addEventListener('click', () => {
   record.fullName = document.getElementById('edit-nombre').value.trim();
   record.dni = document.getElementById('edit-dni').value.trim();
   record.phone = document.getElementById('edit-celular').value.trim();
+  record.nightShift = document.getElementById('edit-night-shift').checked;
+  record.vehicleType = record.nightShift ? document.getElementById('edit-vehicle-type').value : null;
+  record.details = document.getElementById('edit-detalles').value.trim();
 
   try {
     record.entryTime = fromLocalDatetimeString(document.getElementById('edit-ingreso').value);
@@ -777,7 +870,10 @@ document.getElementById('modal-edit-confirm').addEventListener('click', () => {
     const exitVal = document.getElementById('edit-salida').value;
     if (exitVal) {
       record.exitTime = fromLocalDatetimeString(exitVal);
-      record.status = 'completed';
+      // Keep existing status if it was pending_payment or completed, else set to completed
+      if (record.status !== 'pending_payment' && record.status !== 'completed') {
+        record.status = 'completed';
+      }
     } else {
       record.exitTime = null;
       record.status = 'active';
@@ -786,25 +882,45 @@ document.getElementById('modal-edit-confirm').addEventListener('click', () => {
     }
 
     if (record.exitTime) {
-      const config = getConfig();
-      const entryDate = new Date(record.entryTime);
-      const exitDate = new Date(record.exitTime);
-      const diffMs = exitDate - entryDate;
-      const diffHours = diffMs / (1000 * 60 * 60);
-
-      let totalHours;
-      if (config.fractionMode === 'rounded') {
-        const fullHours = Math.floor(diffHours);
-        const minutes = (diffHours - fullHours) * 60;
-        totalHours = minutes > 30 ? fullHours + 1 : (minutes > 0 ? Math.max(fullHours, 1) : fullHours);
-        if (totalHours === 0) totalHours = 1; 
+      const customMonto = document.getElementById('edit-monto').value;
+      if (customMonto !== '') {
+        record.amount = Math.round(parseFloat(customMonto) * 100) / 100;
+        if (record.totalHours === null) {
+          const entryDate = new Date(record.entryTime);
+          const exitDate = new Date(record.exitTime);
+          const diffMs = exitDate - entryDate;
+          record.totalHours = Math.round((diffMs / (1000 * 60 * 60)) * 100) / 100;
+        }
       } else {
-        totalHours = Math.round(diffHours * 100) / 100;
-        if (totalHours < 0.01) totalHours = 0.01; 
-      }
+        let grossAmount;
+        if (record.nightShift) {
+          const nights = calculateNights(record.entryTime, record.exitTime);
+          record.totalHours = nights;
+          const rate = NIGHT_SHIFT_RATES[record.vehicleType] || 5.00;
+          grossAmount = nights * rate;
+        } else {
+          const config = getConfig();
+          const entryDate = new Date(record.entryTime);
+          const exitDate = new Date(record.exitTime);
+          const diffMs = exitDate - entryDate;
+          const diffHours = diffMs / (1000 * 60 * 60);
 
-      record.totalHours = totalHours;
-      record.amount = Math.round(totalHours * config.pricePerHour * 100) / 100;
+          let totalHours;
+          if (config.fractionMode === 'rounded') {
+            const fullHours = Math.floor(diffHours);
+            const minutes = (diffHours - fullHours) * 60;
+            totalHours = minutes > 30 ? fullHours + 1 : (minutes > 0 ? Math.max(fullHours, 1) : fullHours);
+            if (totalHours === 0) totalHours = 1; 
+          } else {
+            totalHours = Math.round(diffHours * 100) / 100;
+            if (totalHours < 0.01) totalHours = 0.01; 
+          }
+
+          record.totalHours = totalHours;
+          grossAmount = Math.round(totalHours * config.pricePerHour * 100) / 100;
+        }
+        record.amount = Math.round((grossAmount - (record.discount || 0)) * 100) / 100;
+      }
     }
   } catch (e) {
     showToast('Error en formato de fechas', 'error');
@@ -895,7 +1011,7 @@ function renderHistory() {
       <td>${escapeHtml(r.phone)}</td>
       <td>${formatDateTime(r.entryTime)}</td>
       <td>${r.exitTime ? formatDateTime(r.exitTime) : '<span class="cell-muted">En espera</span>'}</td>
-      <td>${r.totalHours !== null ? r.totalHours.toFixed(2) + ' hrs' : '<span class="cell-muted">—</span>'}</td>
+      <td>${r.totalHours !== null ? (r.nightShift ? `${r.totalHours} noche${r.totalHours !== 1 ? 's' : ''}` : r.totalHours.toFixed(2) + ' hrs') : '<span class="cell-muted">—</span>'}</td>
       <td><span class="cell-amount">${r.amount !== null ? 'S/ ' + ((r.amount || 0) + (r.discount || 0)).toFixed(2) : '<span class="cell-muted">—</span>'}</span></td>
       <td>${r.discount ? '<span class="cell-pending">S/ ' + r.discount.toFixed(2) + '</span>' : '<span class="cell-muted">—</span>'}</td>
       <td><span class="cell-amount">${r.amount !== null ? 'S/ ' + r.amount.toFixed(2) : '<span class="cell-muted">—</span>'}</span></td>
@@ -1079,6 +1195,9 @@ function loadSettings() {
   radios.forEach(r => {
     r.checked = r.value === config.fractionMode;
   });
+
+  // Apply scale
+  applyAccessibilityScale(config.scale || 1.0);
 }
 
 document.getElementById('btn-save-price').addEventListener('click', () => {
@@ -1219,7 +1338,7 @@ function renderRevenue() {
         <td><span class="cell-name">${escapeHtml(r.fullName)}</span></td>
         <td>${formatDateTime(r.entryTime)}</td>
         <td>${formatDateTime(r.exitTime)}</td>
-        <td>${r.totalHours !== null ? r.totalHours.toFixed(2) + ' hrs' : '—'}</td>
+        <td>${r.totalHours !== null ? (r.nightShift ? `${r.totalHours} noche${r.totalHours !== 1 ? 's' : ''}` : r.totalHours.toFixed(2) + ' hrs') : '—'}</td>
         <td><span class="cell-amount">S/ ${grossAmount.toFixed(2)}</span></td>
         <td>${r.discount ? '<span class="cell-pending">S/ ' + r.discount.toFixed(2) + '</span>' : '<span class="cell-muted">—</span>'}</td>
         <td><span class="cell-amount">S/ ${r.amount.toFixed(2)}</span></td>
@@ -1276,7 +1395,7 @@ function renderPendingPayments() {
       <td><span class="cell-plate">${escapeHtml(r.plate)}</span></td>
       <td><span class="cell-name">${escapeHtml(r.fullName)}</span></td>
       <td>${formatDateTime(r.exitTime)}</td>
-      <td>${r.totalHours !== null ? r.totalHours.toFixed(2) + ' hrs' : '—'}</td>
+      <td>${r.totalHours !== null ? (r.nightShift ? `${r.totalHours} noche${r.totalHours !== 1 ? 's' : ''}` : r.totalHours.toFixed(2) + ' hrs') : '—'}</td>
       <td><span class="cell-amount">S/ ${grossAmount.toFixed(2)}</span></td>
       <td>${r.discount ? '<span class="cell-pending">S/ ' + r.discount.toFixed(2) + '</span>' : '<span class="cell-muted">—</span>'}</td>
       <td><span class="cell-amount cell-pending">S/ ${r.amount.toFixed(2)}</span></td>
@@ -1324,7 +1443,9 @@ function generateReceiptCanvas(record) {
   const dpr = 2; // High resolution
   const w = 400;
   const hasDiscount = record.discount && record.discount > 0;
-  const h = hasDiscount ? 660 : 580;
+  const isNight = !!record.nightShift;
+  const h = (hasDiscount ? 660 : 580) + (isNight ? 30 : 0);
+  
   canvas.width = w * dpr;
   canvas.height = h * dpr;
   canvas.style.width = w + 'px';
@@ -1413,6 +1534,21 @@ function generateReceiptCanvas(record) {
   drawRow('Celular', record.phone, y);
   y += 30;
 
+  if (isNight) {
+    const vNames = {
+      auto: 'Auto',
+      camioneta: 'Camioneta',
+      furgoneta: 'Furgoneta',
+      furgon_chico: 'Furgón Chico',
+      furgon_grande: 'Furgón Grande',
+      volquete: 'Volquete',
+      excavadora: 'Máquina Excavadora'
+    };
+    const vName = vNames[record.vehicleType] || record.vehicleType || 'Auto';
+    drawRow('Tipo Vehículo', vName, y);
+    y += 30;
+  }
+
   // Divider
   ctx.strokeStyle = '#e5e7eb';
   ctx.setLineDash([4, 4]);
@@ -1427,9 +1563,18 @@ function generateReceiptCanvas(record) {
   y += 30;
   drawRow('Hora de Salida', formatDateTime(record.exitTime), y);
   y += 30;
-  drawRow('Horas Totales', `${record.totalHours.toFixed(2)} hrs`, y);
-  y += 30;
-  drawRow('Precio por Hora', `S/ ${config.pricePerHour.toFixed(2)}`, y);
+
+  if (isNight) {
+    const nights = record.totalHours;
+    drawRow('Noches Totales', `${nights} noche${nights !== 1 ? 's' : ''}`, y);
+    y += 30;
+    const rate = NIGHT_SHIFT_RATES[record.vehicleType] || 5.00;
+    drawRow('Precio por Noche', `S/ ${rate.toFixed(2)}`, y);
+  } else {
+    drawRow('Horas Totales', `${record.totalHours.toFixed(2)} hrs`, y);
+    y += 30;
+    drawRow('Precio por Hora', `S/ ${config.pricePerHour.toFixed(2)}`, y);
+  }
 
   y += 30;
 
@@ -1522,21 +1667,14 @@ function openReceiptModal(record) {
   receiptCanvas = generateReceiptCanvas(record);
   preview.appendChild(receiptCanvas);
 
-  // Detect if mobile (Web Share API with files)
-  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  // Always show all buttons (Copy, Download, Share)
   const btnCopy = document.getElementById('btn-receipt-copy');
   const btnDownload = document.getElementById('btn-receipt-download');
   const btnShare = document.getElementById('btn-receipt-share');
 
-  if (isMobile && navigator.share) {
-    btnCopy.style.display = 'none';
-    btnDownload.style.display = 'none';
-    btnShare.style.display = '';
-  } else {
-    btnCopy.style.display = '';
-    btnDownload.style.display = '';
-    btnShare.style.display = navigator.share ? '' : 'none';
-  }
+  btnCopy.style.display = '';
+  btnDownload.style.display = '';
+  btnShare.style.display = navigator.share ? '' : 'none';
 
   document.getElementById('modal-receipt').style.display = 'flex';
 }
@@ -1589,7 +1727,23 @@ document.getElementById('btn-receipt-share').addEventListener('click', async () 
       // Fallback: open WhatsApp web with text
       const record = lastCompletedRecord;
       if (record) {
-        const text = encodeURIComponent(`🅿️ *Comprobante de Estacionamiento*\n\n🚗 Placa: ${record.plate}\n👤 Cliente: ${record.fullName}\n🕐 Ingreso: ${formatDateTime(record.entryTime)}\n🕐 Salida: ${formatDateTime(record.exitTime)}\n⏱ Horas: ${record.totalHours.toFixed(2)}\n💰 *Total: S/ ${record.amount.toFixed(2)}*\n\n_Generado por ParkControl_`);
+        let detailsText = '';
+        if (record.nightShift) {
+          const vNames = {
+            auto: 'Auto',
+            camioneta: 'Camioneta',
+            furgoneta: 'Furgoneta',
+            furgon_chico: 'Furgón Chico',
+            furgon_grande: 'Furgón Grande',
+            volquete: 'Volquete',
+            excavadora: 'Máquina Excavadora'
+          };
+          const vName = vNames[record.vehicleType] || record.vehicleType || 'Auto';
+          detailsText = `🚐 Tipo Vehículo: ${vName}\n⏱ Noches: ${record.totalHours}`;
+        } else {
+          detailsText = `⏱ Horas: ${record.totalHours.toFixed(2)}`;
+        }
+        const text = encodeURIComponent(`🅿️ *Comprobante de Estacionamiento*\n\n🚗 Placa: ${record.plate}\n👤 Cliente: ${record.fullName}\n🕐 Ingreso: ${formatDateTime(record.entryTime)}\n🕐 Salida: ${formatDateTime(record.exitTime)}\n${detailsText}\n💰 *Total: S/ ${record.amount.toFixed(2)}*\n\n_Generado por ParkControl_`);
         window.open(`https://wa.me/?text=${text}`, '_blank');
       }
     }
@@ -1610,6 +1764,127 @@ document.getElementById('modal-receipt').addEventListener('click', (e) => {
     document.getElementById('modal-receipt').style.display = 'none';
   }
 });
+
+// =============================================
+//  ACCESSIBILITY & TURN NOCHE TOGGLE & MANUAL PENDING
+// =============================================
+function applyAccessibilityScale(scale) {
+  const parsedScale = parseFloat(scale) || 1.0;
+  const baseSize = 15;
+  document.documentElement.style.fontSize = `${baseSize * parsedScale}px`;
+
+  // Update active class on scale buttons
+  document.querySelectorAll('.scale-btn').forEach(btn => {
+    const btnScale = parseFloat(btn.dataset.scale) || 1.0;
+    if (Math.abs(btnScale - parsedScale) < 0.05) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  });
+}
+
+// Scale buttons click handler
+document.querySelectorAll('.scale-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const scale = parseFloat(btn.dataset.scale) || 1.0;
+    const config = getConfig();
+    config.scale = scale;
+    saveConfig(config);
+    applyAccessibilityScale(scale);
+    showToast(`Tamaño de pantalla ajustado a: ${btn.querySelector('.scale-btn-label').textContent}`);
+  });
+});
+
+// Night shift toggle changes
+const inputNightShift = document.getElementById('input-night-shift');
+if (inputNightShift) {
+  inputNightShift.addEventListener('change', () => {
+    const isChecked = inputNightShift.checked;
+    document.getElementById('night-shift-status').textContent = isChecked ? 'Activado' : 'Desactivado';
+    document.getElementById('vehicle-type-group').style.display = isChecked ? 'block' : 'none';
+  });
+}
+
+const editNightShift = document.getElementById('edit-night-shift');
+if (editNightShift) {
+  editNightShift.addEventListener('change', () => {
+    const isChecked = editNightShift.checked;
+    document.getElementById('edit-night-shift-status').textContent = isChecked ? 'Activado' : 'Desactivado';
+    document.getElementById('edit-vehicle-type-group').style.display = isChecked ? 'block' : 'none';
+  });
+}
+
+// Manual pending payment event handlers
+const btnAddPending = document.getElementById('btn-add-pending');
+const modalAddPending = document.getElementById('modal-add-pending');
+
+if (btnAddPending && modalAddPending) {
+  btnAddPending.addEventListener('click', () => {
+    const nowIso = new Date().toISOString();
+    document.getElementById('pending-ingreso').value = toLocalDatetimeString(nowIso);
+    document.getElementById('pending-salida').value = toLocalDatetimeString(nowIso);
+    modalAddPending.style.display = 'flex';
+  });
+
+  const closeModal = () => {
+    modalAddPending.style.display = 'none';
+    document.getElementById('add-pending-form').reset();
+  };
+
+  document.getElementById('modal-add-pending-close').addEventListener('click', closeModal);
+  document.getElementById('modal-add-pending-cancel').addEventListener('click', closeModal);
+  
+  modalAddPending.addEventListener('click', (e) => {
+    if (e.target === modalAddPending) {
+      closeModal();
+    }
+  });
+
+  document.getElementById('modal-add-pending-confirm').addEventListener('click', () => {
+    const form = document.getElementById('add-pending-form');
+    if (!form.reportValidity()) return;
+
+    const plate = document.getElementById('pending-placa').value.trim().toUpperCase();
+    const fullName = document.getElementById('pending-nombre').value.trim() || 'Sin nombre';
+    const phone = document.getElementById('pending-celular').value.trim();
+    const amount = parseFloat(document.getElementById('pending-monto').value) || 0;
+    const entryTime = fromLocalDatetimeString(document.getElementById('pending-ingreso').value);
+    const exitTime = fromLocalDatetimeString(document.getElementById('pending-salida').value);
+    const details = document.getElementById('pending-detalles').value.trim();
+
+    const diffMs = new Date(exitTime) - new Date(entryTime);
+    const totalHours = Math.round((diffMs / (1000 * 60 * 60)) * 100) / 100;
+
+    const newRecord = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      plate,
+      fullName,
+      dni: '—',
+      phone,
+      entryTime,
+      exitTime,
+      totalHours: totalHours >= 0 ? totalHours : 0,
+      amount: Math.round(amount * 100) / 100,
+      discount: 0,
+      status: 'pending_payment',
+      details,
+      nightShift: false,
+      vehicleType: null
+    };
+
+    const records = getRecords();
+    records.unshift(newRecord);
+    saveRecords(records);
+
+    closeModal();
+    showToast(`Pago pendiente de ${newRecord.plate} añadido manualmente`);
+    
+    // Refresh views
+    renderRevenue();
+    renderDashboard();
+  });
+}
 
 // =============================================
 //  INITIALIZATION

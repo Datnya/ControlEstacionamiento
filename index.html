@@ -238,6 +238,45 @@
                   </label>
                   <input type="text" class="form-input" id="input-celular" placeholder="Número de contacto" required maxlength="15" pattern="[0-9]*" inputmode="numeric" />
                 </div>
+
+                <!-- Night Shift Toggle -->
+                <div class="form-group" style="grid-column: 1 / -1;">
+                  <label class="form-label night-shift-label">
+                    <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                      <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+                    </svg>
+                    Turno Noche
+                  </label>
+                  <div class="night-shift-toggle-wrap">
+                    <label class="toggle-switch">
+                      <input type="checkbox" id="input-night-shift" />
+                      <span class="toggle-slider"></span>
+                    </label>
+                    <span class="toggle-label-text" id="night-shift-status">Desactivado</span>
+                  </div>
+                </div>
+
+                <!-- Vehicle Type (visible only when Night Shift is ON) -->
+                <div class="form-group night-shift-field" id="vehicle-type-group" style="display:none; grid-column: 1 / -1;">
+                  <label class="form-label" for="input-vehicle-type">
+                    <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                      <rect x="2" y="6" width="20" height="12" rx="2"/>
+                      <circle cx="7" cy="18" r="2"/>
+                      <circle cx="17" cy="18" r="2"/>
+                      <path d="M5 6l2-3h10l2 3"/>
+                    </svg>
+                    Tipo de Vehículo
+                  </label>
+                  <select class="form-input form-select" id="input-vehicle-type">
+                    <option value="auto">Auto — S/ 5.00/noche</option>
+                    <option value="camioneta">Camioneta — S/ 7.00/noche</option>
+                    <option value="furgoneta">Furgoneta — S/ 15.00/noche</option>
+                    <option value="furgon_chico">Furgón Chico — S/ 10.00/noche</option>
+                    <option value="furgon_grande">Furgón Grande — S/ 20.00/noche</option>
+                    <option value="volquete">Volquete — S/ 35.00/noche</option>
+                    <option value="excavadora">Máquina Excavadora — S/ 35.00/noche</option>
+                  </select>
+                </div>
               </div>
 
               <div class="form-info-bar">
@@ -464,6 +503,10 @@
           <div class="pending-header">
             <h2 class="subsection-title">Ingresos Pendientes por Cobrar</h2>
             <span class="badge badge-warning" id="pending-count-badge">0</span>
+            <button class="btn btn-warning btn-add-pending" id="btn-add-pending">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:16px;height:16px;"><path d="M12 5v14M5 12h14"/></svg>
+              Añadir Pago Pendiente
+            </button>
           </div>
           <div class="pending-total-card" id="pending-total-card">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
@@ -572,6 +615,35 @@
             </div>
           </div>
 
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <svg class="settings-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+              </svg>
+              <div>
+                <h3 class="settings-card-title">Tamaño de Pantalla</h3>
+                <p class="settings-card-desc">Ajusta el tamaño de los textos e íconos de la aplicación para mejorar la visibilidad.</p>
+              </div>
+            </div>
+            <div class="settings-card-body">
+              <div class="scale-selector">
+                <button class="scale-btn" data-scale="1" id="scale-normal">
+                  <span class="scale-btn-icon">A</span>
+                  <span class="scale-btn-label">Normal</span>
+                </button>
+                <button class="scale-btn" data-scale="1.15" id="scale-large">
+                  <span class="scale-btn-icon scale-icon-lg">A</span>
+                  <span class="scale-btn-label">Grande</span>
+                </button>
+                <button class="scale-btn" data-scale="1.3" id="scale-xlarge">
+                  <span class="scale-btn-icon scale-icon-xl">A</span>
+                  <span class="scale-btn-label">Extra Grande</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div class="settings-card settings-card-danger">
             <div class="settings-card-header">
               <svg class="settings-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -662,6 +734,38 @@
                 <input type="datetime-local" class="form-input" id="edit-salida" step="1" />
                 <small style="color: var(--gray-500); font-size: 0.75rem;">Dejar en blanco si sigue activo</small>
               </div>
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label class="form-label">Turno Noche</label>
+                <div class="night-shift-toggle-wrap">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="edit-night-shift" />
+                    <span class="toggle-slider"></span>
+                  </label>
+                  <span class="toggle-label-text" id="edit-night-shift-status">Desactivado</span>
+                </div>
+              </div>
+              <div class="form-group" id="edit-vehicle-type-group" style="display:none; grid-column: 1 / -1;">
+                <label class="form-label" for="edit-vehicle-type">Tipo de Vehículo</label>
+                <select class="form-input form-select" id="edit-vehicle-type">
+                  <option value="auto">Auto — S/ 5.00/noche</option>
+                  <option value="camioneta">Camioneta — S/ 7.00/noche</option>
+                  <option value="furgoneta">Furgoneta — S/ 15.00/noche</option>
+                  <option value="furgon_chico">Furgón Chico — S/ 10.00/noche</option>
+                  <option value="furgon_grande">Furgón Grande — S/ 20.00/noche</option>
+                  <option value="volquete">Volquete — S/ 35.00/noche</option>
+                  <option value="excavadora">Máquina Excavadora — S/ 35.00/noche</option>
+                </select>
+                <small style="color: var(--gray-500); font-size: 0.75rem;">Dejar en blanco si sigue activo</small>
+              </div>
+              <div class="form-group" id="edit-monto-group" style="grid-column: 1 / -1;">
+                <label class="form-label" for="edit-monto">Monto de Cobro (S/)</label>
+                <input type="number" class="form-input" id="edit-monto" min="0" step="0.10" placeholder="Ej: 10.00 (opcional)" />
+                <small style="color: var(--gray-500); font-size: 0.75rem;">Dejar en blanco para calcular automáticamente según las horas/noches</small>
+              </div>
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label class="form-label" for="edit-detalles">Detalles / Observaciones</label>
+                <textarea class="form-input" id="edit-detalles" rows="2" placeholder="Información adicional..." style="resize:none; font-family:inherit;"></textarea>
+              </div>
             </div>
           </form>
         </div>
@@ -730,6 +834,56 @@
             </svg>
             Eliminar
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Manual Pending Payment Modal -->
+    <div class="modal-overlay" id="modal-add-pending" style="display:none;">
+      <div class="modal" style="max-width: 500px;">
+        <div class="modal-header">
+          <h3 class="modal-title">Añadir Pago Pendiente Manual</h3>
+          <button class="modal-close" id="modal-add-pending-close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <form id="add-pending-form" autocomplete="off">
+            <div class="form-grid" style="margin-bottom: 0;">
+              <div class="form-group">
+                <label class="form-label" for="pending-placa">Placa *</label>
+                <input type="text" class="form-input" id="pending-placa" placeholder="Ej: ABC-123" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pending-nombre">Nombre del Cliente</label>
+                <input type="text" class="form-input" id="pending-nombre" placeholder="Nombre completo" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pending-celular">Celular *</label>
+                <input type="text" class="form-input" id="pending-celular" placeholder="Nro de celular" required pattern="[0-9]*" inputmode="numeric" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pending-monto">Monto a Cobrar (S/) *</label>
+                <input type="number" class="form-input" id="pending-monto" placeholder="Ej: 10.00" min="0" step="0.10" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pending-ingreso">Hora de Ingreso *</label>
+                <input type="datetime-local" class="form-input" id="pending-ingreso" required step="1" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pending-salida">Hora de Salida *</label>
+                <input type="datetime-local" class="form-input" id="pending-salida" required step="1" />
+              </div>
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label class="form-label" for="pending-detalles">Detalles / Observaciones</label>
+                <textarea class="form-input" id="pending-detalles" rows="2" placeholder="Información adicional..." style="resize:none; font-family:inherit;"></textarea>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="modal-add-pending-cancel">Cancelar</button>
+          <button class="btn btn-primary" id="modal-add-pending-confirm">Guardar Registro</button>
         </div>
       </div>
     </div>
