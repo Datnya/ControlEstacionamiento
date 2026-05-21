@@ -559,12 +559,24 @@ body {
   letter-spacing: 0.5px;
 }
 
+.vehicle-status.badge-night {
+  color: #eab308;
+  font-weight: 800;
+  background: rgba(234, 179, 8, 0.1);
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
 .vehicle-status-dot {
   width: 8px;
   height: 8px;
   background: var(--status-active);
   border-radius: 50%;
   animation: pulse 2s infinite;
+}
+
+.vehicle-status-dot.dot-night {
+  background: #eab308;
 }
 
 @keyframes pulse {
@@ -2948,3 +2960,11 @@ body {
   }
 }
 
+/* ---------- COPYRIGHT TEXT ---------- */
+.copyright-text {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--gray-500);
+  margin-top: 2rem;
+  padding-bottom: 1rem;
+}

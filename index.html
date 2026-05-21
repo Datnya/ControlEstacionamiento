@@ -236,7 +236,7 @@
                     </svg>
                     Nro. de Celular
                   </label>
-                  <input type="text" class="form-input" id="input-celular" placeholder="Número de contacto" required maxlength="15" pattern="[0-9]*" inputmode="numeric" />
+                  <input type="text" class="form-input" id="input-celular" placeholder="Número de contacto" maxlength="15" pattern="[0-9]*" inputmode="numeric" />
                 </div>
 
                 <!-- Night Shift Toggle -->
@@ -521,6 +521,7 @@
                 <tr>
                   <th>Placa</th>
                   <th>Cliente</th>
+                  <th>Hora de Ingreso</th>
                   <th>Fecha de Salida</th>
                   <th>Horas</th>
                   <th>Monto Original</th>
@@ -664,6 +665,9 @@
               </button>
             </div>
           </div>
+        </div>
+        <div class="copyright-text">
+          Desarrollado por Foxy Studio S.A.C - Lima, Perú.<br/>Todos los derechos reservados.
         </div>
       </section>
     </main>
@@ -858,9 +862,17 @@
                 <label class="form-label" for="pending-nombre">Nombre del Cliente</label>
                 <input type="text" class="form-input" id="pending-nombre" placeholder="Nombre completo" />
               </div>
-              <div class="form-group">
-                <label class="form-label" for="pending-celular">Celular *</label>
-                <input type="text" class="form-input" id="pending-celular" placeholder="Nro de celular" required pattern="[0-9]*" inputmode="numeric" />
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label class="form-label" for="pending-vehicle-type">Tipo de Vehículo *</label>
+                <select class="form-input" id="pending-vehicle-type" style="padding-right: 32px;" required>
+                  <option value="auto">Auto (S/ 5.00/noche)</option>
+                  <option value="camioneta">Camioneta (S/ 7.00/noche)</option>
+                  <option value="furgoneta">Furgoneta (S/ 15.00/noche)</option>
+                  <option value="furgon_chico">Furgón Chico (S/ 10.00/noche)</option>
+                  <option value="furgon_grande">Furgón Grande (S/ 20.00/noche)</option>
+                  <option value="volquete">Volquete (S/ 35.00/noche)</option>
+                  <option value="excavadora">Máquina Excavadora (S/ 35.00/noche)</option>
+                </select>
               </div>
               <div class="form-group">
                 <label class="form-label" for="pending-monto">Monto a Cobrar (S/) *</label>
@@ -873,10 +885,6 @@
               <div class="form-group">
                 <label class="form-label" for="pending-salida">Hora de Salida *</label>
                 <input type="datetime-local" class="form-input" id="pending-salida" required step="1" />
-              </div>
-              <div class="form-group" style="grid-column: 1 / -1;">
-                <label class="form-label" for="pending-detalles">Detalles / Observaciones</label>
-                <textarea class="form-input" id="pending-detalles" rows="2" placeholder="Información adicional..." style="resize:none; font-family:inherit;"></textarea>
               </div>
             </div>
           </form>

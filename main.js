@@ -374,14 +374,41 @@ function renderActiveVehicles(activeRecords) {
     return;
   }
 
-  grid.innerHTML = filtered.map(r => `
-    <div class="vehicle-card" data-id="${r.id}">
-      <div class="vehicle-card-header">
-        <span class="vehicle-plate">${escapeHtml(r.plate)}</span>
+  grid.innerHTML = filtered.map(r => {
+    let statusHTML = '';
+    let detailsHTML = '';
+    
+    if (r.nightShift) {
+      const vNames = { auto: 'Auto', camioneta: 'Camioneta', furgoneta: 'Furgoneta', furgon_chico: 'Furgón Chico', furgon_grande: 'Furgón Grande', volquete: 'Volquete', excavadora: 'Máquina Excavadora' };
+      const vName = vNames[r.vehicleType] || 'Auto';
+      const rate = NIGHT_SHIFT_RATES[r.vehicleType] || 5.00;
+      const days = calculateNights(r.entryTime, new Date().toISOString());
+      
+      statusHTML = `
+        <span class="vehicle-status badge-night">
+          <span class="vehicle-status-dot dot-night"></span>
+          TURNO NOCTURNO
+        </span>`;
+        
+      detailsHTML = `
+        <div class="vehicle-info-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span class="vehicle-info-label">Tipo</span>
+          <span class="vehicle-info-value">${vName} (S/ ${rate.toFixed(2)})</span>
+        </div>`;
+    } else {
+      statusHTML = `
         <span class="vehicle-status">
           <span class="vehicle-status-dot"></span>
           Activo
-        </span>
+        </span>`;
+    }
+
+    return `
+    <div class="vehicle-card" data-id="${r.id}">
+      <div class="vehicle-card-header">
+        <span class="vehicle-plate">${escapeHtml(r.plate)}</span>
+        ${statusHTML}
       </div>
       <div class="vehicle-info">
         <div class="vehicle-info-row">
@@ -407,6 +434,7 @@ function renderActiveVehicles(activeRecords) {
           <span class="vehicle-info-label">Cel.</span>
           <span class="vehicle-info-value">${escapeHtml(r.phone)}</span>
         </div>
+        ${detailsHTML}
       </div>
       <div class="vehicle-time">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -416,7 +444,10 @@ function renderActiveVehicles(activeRecords) {
           <span class="vehicle-time-label">Ingreso</span>
           <span class="vehicle-time-value">${formatDate(r.entryTime)} · ${formatTime(r.entryTime)}</span>
         </div>
-        <span class="vehicle-elapsed" data-entry="${r.entryTime}">${getElapsedTime(r.entryTime)}</span>
+        ${r.nightShift 
+          ? `<span class="vehicle-elapsed" style="color:#eab308; font-weight:bold;">${calculateNights(r.entryTime, new Date().toISOString())} Noche(s)</span>` 
+          : `<span class="vehicle-elapsed" data-entry="${r.entryTime}">${getElapsedTime(r.entryTime)}</span>`
+        }
       </div>
       <div class="vehicle-card-actions">
         <button class="btn-exit" data-exit-id="${r.id}">
@@ -427,7 +458,7 @@ function renderActiveVehicles(activeRecords) {
         </button>
       </div>
     </div>
-  `).join('');
+  `}).join('');
 
   // Set up elapsed time updaters
   grid.querySelectorAll('.vehicle-elapsed').forEach(el => {
@@ -549,8 +580,8 @@ document.getElementById('btn-save-frequent').addEventListener('click', () => {
   const dni = document.getElementById('input-dni').value.trim();
   const phone = document.getElementById('input-celular').value.trim();
 
-  if (!plate || !phone) {
-    showToast('Llena al menos Placa y Celular para guardar como frecuente', 'error');
+  if (!plate) {
+    showToast('Llena al menos la placa para guardar como frecuente', 'error');
     return;
   }
 
@@ -588,8 +619,8 @@ registerForm.addEventListener('submit', (e) => {
   const nightShift = document.getElementById('input-night-shift').checked;
   const vehicleType = nightShift ? document.getElementById('input-vehicle-type').value : null;
 
-  if (!plate || !phone) {
-    showToast('Por favor completa los campos obligatorios (Placa y Celular)', 'error');
+  if (!plate) {
+    showToast('Por favor completa el campo obligatorio (Placa)', 'error');
     return;
   }
 
@@ -1030,6 +1061,11 @@ function renderHistory() {
               </svg>
             </button>`
     : ''}
+        ${r.status === 'completed'
+    ? `<button class="btn btn-sm btn-secondary" data-view-hist-ticket="${r.id}" title="Ver Comprobante">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+       </button>`
+    : ''}
         <button class="btn btn-sm btn-secondary" data-edit-hist="${r.id}" title="Editar Registro">
            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px">
              <path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
@@ -1071,6 +1107,17 @@ function renderHistory() {
   // Delete buttons in history
   tbody.querySelectorAll('[data-delete-id]').forEach(btn => {
     btn.addEventListener('click', () => openDeleteSingleModal(btn.dataset.deleteId));
+  });
+
+  // Ticket buttons in history
+  tbody.querySelectorAll('[data-view-hist-ticket]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const record = filtered.find(r => r.id === btn.dataset.viewHistTicket);
+      if (record) {
+        lastCompletedRecord = record;
+        openReceiptModal(record);
+      }
+    });
   });
 }
 
@@ -1394,15 +1441,21 @@ function renderPendingPayments() {
     <tr>
       <td><span class="cell-plate">${escapeHtml(r.plate)}</span></td>
       <td><span class="cell-name">${escapeHtml(r.fullName)}</span></td>
+      <td>${formatDateTime(r.entryTime)}</td>
       <td>${formatDateTime(r.exitTime)}</td>
-      <td>${r.totalHours !== null ? (r.nightShift ? `${r.totalHours} noche${r.totalHours !== 1 ? 's' : ''}` : r.totalHours.toFixed(2) + ' hrs') : '—'}</td>
+      <td>${r.totalHours !== null ? (r.nightShift ? `${r.totalHours} noche${r.totalHours !== 1 ? 's' : ''}` : r.totalHours.toFixed(2) + ' hrs') : '<span class="cell-muted">—</span>'}</td>
       <td><span class="cell-amount">S/ ${grossAmount.toFixed(2)}</span></td>
       <td>${r.discount ? '<span class="cell-pending">S/ ' + r.discount.toFixed(2) + '</span>' : '<span class="cell-muted">—</span>'}</td>
       <td><span class="cell-amount cell-pending">S/ ${r.amount.toFixed(2)}</span></td>
-      <td>
+      <td style="display:flex; gap:6px; align-items:center;">
         <button class="btn btn-sm btn-success" data-pay-pending="${r.id}" title="Monto Cancelado">
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px"><path d="M20 6L9 17l-5-5"/></svg>
           Monto Cancelado
+        </button>
+        <button class="btn btn-sm btn-secondary" data-edit-pending="${r.id}" title="Editar Registro">
+           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px">
+             <path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+           </svg>
         </button>
       </td>
     </tr>
@@ -1419,6 +1472,10 @@ function renderPendingPayments() {
         openReceiptModal(record);
       }
     });
+  });
+
+  tbody.querySelectorAll('[data-edit-pending]').forEach(btn => {
+    btn.addEventListener('click', () => openEditModal(btn.dataset.editPending));
   });
 }
 
@@ -1847,11 +1904,10 @@ if (btnAddPending && modalAddPending) {
 
     const plate = document.getElementById('pending-placa').value.trim().toUpperCase();
     const fullName = document.getElementById('pending-nombre').value.trim() || 'Sin nombre';
-    const phone = document.getElementById('pending-celular').value.trim();
     const amount = parseFloat(document.getElementById('pending-monto').value) || 0;
     const entryTime = fromLocalDatetimeString(document.getElementById('pending-ingreso').value);
     const exitTime = fromLocalDatetimeString(document.getElementById('pending-salida').value);
-    const details = document.getElementById('pending-detalles').value.trim();
+    const vehicleType = document.getElementById('pending-vehicle-type').value;
 
     const diffMs = new Date(exitTime) - new Date(entryTime);
     const totalHours = Math.round((diffMs / (1000 * 60 * 60)) * 100) / 100;
@@ -1861,16 +1917,16 @@ if (btnAddPending && modalAddPending) {
       plate,
       fullName,
       dni: '—',
-      phone,
+      phone: '',
       entryTime,
       exitTime,
       totalHours: totalHours >= 0 ? totalHours : 0,
       amount: Math.round(amount * 100) / 100,
       discount: 0,
       status: 'pending_payment',
-      details,
-      nightShift: false,
-      vehicleType: null
+      details: '',
+      nightShift: true,
+      vehicleType
     };
 
     const records = getRecords();
