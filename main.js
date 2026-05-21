@@ -162,7 +162,9 @@ function markPendingAsPaid(recordId) {
 }
 
 function clearAllRecords() {
-  saveRecords([]);
+  const records = getRecords();
+  const retained = records.filter(r => r.status === 'active' || r.status === 'pending_payment');
+  saveRecords(retained);
 }
 
 // =============================================
@@ -250,6 +252,7 @@ const navItems = document.querySelectorAll('.nav-item');
 const sections = document.querySelectorAll('.section');
 
 function navigateTo(sectionId) {
+  window.scrollTo(0, 0);
   navItems.forEach(n => n.classList.remove('active'));
   sections.forEach(s => s.classList.remove('active'));
 
@@ -1271,8 +1274,8 @@ document.getElementById('btn-save-fraction').addEventListener('click', () => {
 
 // Clear all data
 document.getElementById('btn-clear-data').addEventListener('click', () => {
-  if (confirm('¿Estás seguro de que deseas eliminar TODOS los registros? Esta acción no se puede deshacer.')) {
-    if (confirm('Confirma nuevamente: se eliminarán todos los datos de forma permanente.')) {
+  if (confirm('¿Estás seguro de que deseas eliminar TODOS los registros del Historial? Esta acción no se puede deshacer. (No afectará vehículos activos ni pagos pendientes)')) {
+    if (confirm('Confirma nuevamente: se eliminarán los datos del historial de forma permanente.')) {
       clearAllRecords();
       showToast('Todos los registros han sido eliminados');
       renderDashboard();
