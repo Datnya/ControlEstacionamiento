@@ -2968,3 +2968,107 @@ body {
   margin-top: 2rem;
   padding-bottom: 1rem;
 }
+
+/* ============================================
+   LICENSE SCREENS
+   ============================================ */
+#license-screen,
+#license-blocked {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #0f172a;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: 'Inter', sans-serif;
+}
+
+.license-container {
+  padding: 32px 24px;
+  max-width: 420px;
+  width: 90%;
+  animation: licenseFadeIn 0.5s ease;
+}
+
+@keyframes licenseFadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.license-logo {
+  margin-bottom: 32px;
+}
+
+.license-form-box {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 28px 24px;
+}
+
+.license-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 2px solid #334155;
+  background: #0f172a;
+  color: #f1f5f9;
+  font-size: 0.95rem;
+  font-family: 'Inter', monospace;
+  letter-spacing: 1px;
+  text-align: center;
+  text-transform: uppercase;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+
+.license-input:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+}
+
+.license-input::placeholder {
+  color: #475569;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.license-btn {
+  width: 100%;
+  padding: 14px 20px;
+  margin-top: 16px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: white;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+
+.license-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
+}
+
+.license-btn:active {
+  transform: translateY(0);
+}
+
+.license-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}

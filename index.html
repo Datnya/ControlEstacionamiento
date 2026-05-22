@@ -13,7 +13,48 @@
 
 </head>
 <body>
-  <div id="app" style="display:flex;">
+  <!-- LICENSE ACTIVATION SCREEN -->
+  <div id="license-screen" style="display:none;">
+    <div class="license-container">
+      <div class="license-logo">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:48px;height:48px;color:#6366f1;">
+          <rect x="2" y="6" width="28" height="20" rx="3" stroke="currentColor" stroke-width="2"/>
+          <path d="M8 16h16M16 11v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="10" cy="22" r="3" fill="currentColor" opacity="0.3"/>
+          <circle cx="22" cy="22" r="3" fill="currentColor" opacity="0.3"/>
+        </svg>
+        <h1 style="font-size:1.6rem;margin:12px 0 4px;color:#f1f5f9;">ParkControl</h1>
+        <p style="color:#94a3b8;font-size:0.85rem;margin:0;">Gestión de Estacionamiento</p>
+      </div>
+      <div class="license-form-box">
+        <h2 style="font-size:1.1rem;color:#e2e8f0;margin:0 0 6px;">Activar Producto</h2>
+        <p style="color:#94a3b8;font-size:0.82rem;line-height:1.5;margin:0 0 20px;">Ingrese su Código de Licencia proporcionado por su proveedor de software.</p>
+        <input type="text" id="license-key-input" class="license-input" placeholder="Ej: ESTACIONAMIENTO-CENTRAL" autocomplete="off" spellcheck="false" />
+        <p id="license-error" style="color:#f87171;font-size:0.8rem;margin:8px 0 0;display:none;"></p>
+        <button id="license-activate-btn" class="license-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:18px;height:18px;"><path d="M12 15V3m0 12l-4-4m4 4l4-4M2 17l.621 2.485A2 2 0 004.561 21h14.878a2 2 0 001.94-1.515L22 17"/></svg>
+          Activar Licencia
+        </button>
+      </div>
+      <p style="color:#475569;font-size:0.72rem;margin-top:28px;">Foxy Studio S.A.C — Lima, Perú</p>
+    </div>
+  </div>
+
+  <!-- LICENSE BLOCKED SCREEN -->
+  <div id="license-blocked" style="display:none;">
+    <div class="license-container">
+      <svg style="width:64px;height:64px;color:#f87171;margin-bottom:12px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="15" y1="9" x2="9" y2="15"></line>
+        <line x1="9" y1="9" x2="15" y2="15"></line>
+      </svg>
+      <h1 style="font-size:1.5rem;color:#f87171;margin:0 0 8px;">Licencia Suspendida</h1>
+      <p style="color:#94a3b8;font-size:0.9rem;line-height:1.6;max-width:340px;">Su licencia ha sido desactivada. Comuníquese con su proveedor de software para regularizar su situación.</p>
+      <p style="color:#475569;font-size:0.72rem;margin-top:28px;">Foxy Studio S.A.C — Lima, Perú</p>
+    </div>
+  </div>
+
+  <div id="app" style="display:none;">
 
     <div class="sidebar-overlay" id="sidebar-overlay"></div>
     <!-- Sidebar Navigation -->

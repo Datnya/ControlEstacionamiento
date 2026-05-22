@@ -4,6 +4,175 @@
  */
 
 import * as XLSX from 'xlsx';
+
+// =============================================
+//  LICENSE SYSTEM
+// =============================================
+const LICENSE_KEY = 'parkcontrol_license';
+const LICENSE_CHECK_KEY = 'parkcontrol_license_last_check';
+const GRACE_PERIOD_DAYS = 7;
+// IMPORTANT: Change this URL to match your GitHub username and repo
+const LICENSE_URL = 'https://raw.githubusercontent.com/Datnya/ControlEstacionamiento/main/licenses.json';
+
+function getLicenseData() {
+  const raw = localStorage.getItem(LICENSE_KEY);
+  return raw ? JSON.parse(raw) : null;
+}
+
+function saveLicenseData(data) {
+  localStorage.setItem(LICENSE_KEY, JSON.stringify(data));
+}
+
+function saveLastCheck() {
+  localStorage.setItem(LICENSE_CHECK_KEY, new Date().toISOString());
+}
+
+function getLastCheck() {
+  return localStorage.getItem(LICENSE_CHECK_KEY);
+}
+
+function daysSinceLastCheck() {
+  const last = getLastCheck();
+  if (!last) return 999;
+  const diff = Date.now() - new Date(last).getTime();
+  return diff / (1000 * 60 * 60 * 24);
+}
+
+async function verifyLicenseRemote(key) {
+  try {
+    const cacheBuster = `?t=${Date.now()}`;
+    const resp = await fetch(LICENSE_URL + cacheBuster, { cache: 'no-store' });
+    if (!resp.ok) return { online: false };
+    const data = await resp.json();
+    const normalizedKey = key.trim().toUpperCase();
+    const licenses = {};
+    for (const [k, v] of Object.entries(data.licenses || {})) {
+      licenses[k.trim().toUpperCase()] = v;
+    }
+    if (!(normalizedKey in licenses)) {
+      return { online: true, valid: false, reason: 'not_found' };
+    }
+    const status = licenses[normalizedKey];
+    if (status === 'active') {
+      return { online: true, valid: true };
+    } else {
+      return { online: true, valid: false, reason: 'suspended' };
+    }
+  } catch (e) {
+    return { online: false };
+  }
+}
+
+function showScreen(id) {
+  document.getElementById('license-screen').style.display = 'none';
+  document.getElementById('license-blocked').style.display = 'none';
+  document.getElementById('app').style.display = 'none';
+  const el = document.getElementById(id);
+  if (el) {
+    el.style.display = id === 'app' ? 'flex' : 'flex';
+  }
+}
+
+async function checkLicenseOnStartup() {
+  const licenseData = getLicenseData();
+
+  // No license stored → show activation screen
+  if (!licenseData || !licenseData.key) {
+    showScreen('license-screen');
+    setupActivationForm();
+    return;
+  }
+
+  // License exists → verify remotely
+  const result = await verifyLicenseRemote(licenseData.key);
+
+  if (result.online) {
+    if (result.valid) {
+      // License is valid online
+      saveLastCheck();
+      showScreen('app');
+      bootApp();
+    } else {
+      // License was revoked/suspended
+      showScreen('license-blocked');
+    }
+  } else {
+    // Offline — check grace period
+    const days = daysSinceLastCheck();
+    if (days <= GRACE_PERIOD_DAYS) {
+      // Within grace period, allow access
+      showScreen('app');
+      bootApp();
+    } else {
+      // Grace period expired
+      showScreen('license-blocked');
+    }
+  }
+}
+
+function setupActivationForm() {
+  const btn = document.getElementById('license-activate-btn');
+  const input = document.getElementById('license-key-input');
+  const errorEl = document.getElementById('license-error');
+
+  btn.addEventListener('click', async () => {
+    const key = input.value.trim().toUpperCase();
+    if (!key) {
+      errorEl.textContent = 'Por favor ingrese un código de licencia.';
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<svg style="width:18px;height:18px;animation:spin 1s linear infinite;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4m-7.07-15.07l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg> Verificando...';
+    errorEl.style.display = 'none';
+
+    const result = await verifyLicenseRemote(key);
+
+    if (!result.online) {
+      errorEl.textContent = 'No se pudo conectar al servidor. Verifique su conexión a internet e intente de nuevo.';
+      errorEl.style.display = 'block';
+      btn.disabled = false;
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:18px;height:18px;"><path d="M12 15V3m0 12l-4-4m4 4l4-4M2 17l.621 2.485A2 2 0 004.561 21h14.878a2 2 0 001.94-1.515L22 17"/></svg> Activar Licencia';
+      return;
+    }
+
+    if (result.valid) {
+      saveLicenseData({ key, activatedAt: new Date().toISOString() });
+      saveLastCheck();
+      showScreen('app');
+      bootApp();
+    } else {
+      if (result.reason === 'not_found') {
+        errorEl.textContent = 'El código de licencia ingresado no es válido. Verifique el código e intente de nuevo.';
+      } else {
+        errorEl.textContent = 'Esta licencia ha sido suspendida. Comuníquese con su proveedor.';
+      }
+      errorEl.style.display = 'block';
+      btn.disabled = false;
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:18px;height:18px;"><path d="M12 15V3m0 12l-4-4m4 4l4-4M2 17l.621 2.485A2 2 0 004.561 21h14.878a2 2 0 001.94-1.515L22 17"/></svg> Activar Licencia';
+    }
+  });
+
+  // Allow Enter key to activate
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') btn.click();
+  });
+}
+
+// Add spinner animation
+const styleEl = document.createElement('style');
+styleEl.textContent = '@keyframes spin { to { transform: rotate(360deg); } }';
+document.head.appendChild(styleEl);
+
+// Boot the actual app (called only after license is verified)
+function bootApp() {
+  // App code will run below
+  appMain();
+}
+
+// Wrap the entire app in a function so it only runs after license check
+function appMain() {
 // No authentication needed for local desktop app
 
 // =============================================
@@ -1964,3 +2133,10 @@ function init() {
 }
 
 init();
+
+} // END of appMain()
+
+// =============================================
+//  START: License check on page load
+// =============================================
+checkLicenseOnStartup();
